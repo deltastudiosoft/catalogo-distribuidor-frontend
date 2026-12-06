@@ -60,7 +60,8 @@ app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-app.listen(PORT, () => {
+// AQUÍ ESTÁ EL CAMBIO: Añadimos '0.0.0.0'
+app.listen(PORT, '0.0.0.0', () => {
   console.log(`Servidor escuchando en el puerto ${PORT}`);
   console.log(`Catálogo disponible en http://localhost:${PORT}`);
 });
