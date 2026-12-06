@@ -175,9 +175,9 @@
    CONFIGURACIÓN
    ============================================================ */
 const CONFIG = {
-  whatsapp: "50557059240",
-  api: "http://localhost:3000",
-  useApi: false,        // true = leer de tu backend (GET /api/products)
+  whatsapp: "50557059240", // Tu número real
+  api: "",                 // Vacío porque están en el mismo dominio
+  useApi: true,            // IMPORTANTE: Activa para que use la base de datos
   pageSize: 12
 };
 
@@ -185,36 +185,6 @@ const CAT_ICONS = {
   'Ropa':'👕','Calzado':'👟','Electrónica':'🎧','Hogar':'🏠','Belleza':'💄',
   'Accesorios':'👜','Deportes':'⚽','Camisetas':'👕','Gorras':'🧢'
 };
-
-const U = (id) => `https://images.unsplash.com/photo-${id}?w=600&auto=format&fit=crop&q=60`;
-const MOCK_PRODUCTS = [
-  { id:1, name:'Camiseta básica negra', description:'Camiseta 100% algodón, corte regular, suave y transpirable. Talla M.', price:15, old_price:22, image_url:U('1521572163474-6864f9cf17ab'), emoji:'👕', stock:10, category_name:'Ropa', featured:true },
-  { id:2, name:'Camiseta estampada', description:'Diseño exclusivo con estampado de alta calidad. Talla L.', price:20, image_url:U('1503342217505-b0a15ec3261c'), emoji:'👕', stock:5, category_name:'Ropa' },
-  { id:3, name:'Gorra clásica unisex', description:'Gorra ajustable, visera curva y tela resistente al sol.', price:12.5, image_url:U('1588850561407-ed78c282e89b'), emoji:'🧢', stock:20, category_name:'Accesorios', featured:true },
-  { id:4, name:'Llavero metálico con logo', description:'Llavero de metal con acabado pulido.', price:5, image_url:U('1589365278144-83057e4e99a8'), emoji:'🔑', stock:0, category_name:'Accesorios' },
-  { id:5, name:'Gorra Snapback urbana', description:'Estilo urbano, talla única con broche trasero.', price:18, old_price:24, image_url:U('1575428652377-a2d80e2277fc'), emoji:'🧢', stock:8, category_name:'Accesorios' },
-  { id:6, name:'Tote Bag de tela ecológica', description:'Bolso de tela reutilizable, resistente y espacioso.', price:10, image_url:U('1591561954557-26941169b49e'), emoji:'👜', stock:15, category_name:'Accesorios' },
-  { id:7, name:'Audífonos inalámbricos', description:'Bluetooth, gran duración de batería y micrófono integrado.', price:29.9, old_price:55, image_url:U('1505740420928-5e560c06d30e'), emoji:'🎧', stock:25, category_name:'Electrónica', featured:true },
-  { id:8, name:'Smartwatch deportivo', description:'Monitor de ritmo cardíaco, pasos y notificaciones. Resistente al agua.', price:39, old_price:79, image_url:U('1546868871-7041f2a55e12'), emoji:'⌚', stock:12, category_name:'Electrónica', featured:true },
-  { id:9, name:'Parlante Bluetooth portátil', description:'Sonido potente y resistente a salpicaduras.', price:24, image_url:U('1608043152269-423dbba4e7e1'), emoji:'🔊', stock:18, category_name:'Electrónica' },
-  { id:10, name:'Reloj clásico de pulsera', description:'Diseño elegante con correa ajustable.', price:34, old_price:48, image_url:U('1523275335684-37898b6baf30'), emoji:'⌚', stock:9, category_name:'Accesorios', featured:true },
-  { id:11, name:'Lentes de sol polarizados', description:'Protección UV400 y marco ligero.', price:14, image_url:U('1572635196237-14b3f281503f'), emoji:'🕶️', stock:30, category_name:'Accesorios' },
-  { id:12, name:'Mochila urbana resistente', description:'Compartimento para laptop, tela impermeable y correas acolchadas.', price:32, old_price:45, image_url:U('1553062407-98eeb64c6a62'), emoji:'🎒', stock:11, category_name:'Accesorios', featured:true },
-  { id:13, name:'Tenis deportivos livianos', description:'Suela antideslizante y malla transpirable.', price:34, old_price:49, image_url:U('1542291026-7eec264c27ff'), emoji:'👟', stock:14, category_name:'Calzado', featured:true },
-  { id:14, name:'Zapatillas casuales', description:'Cómodas para todo el día, estilo versátil.', price:28, image_url:U('1549298916-b41d501d3772'), emoji:'👟', stock:16, category_name:'Calzado' },
-  { id:15, name:'Sneakers urbanos', description:'Diseño moderno con suela reforzada.', price:42, image_url:U('1608231387042-66d1773070a5'), emoji:'👟', stock:6, category_name:'Calzado' },
-  { id:16, name:'Set de brochas de maquillaje', description:'Cerdas suaves y mango ergonómico. Incluye estuche.', price:17, old_price:26, image_url:U('1596462502278-27bfdc403348'), emoji:'💄', stock:28, category_name:'Belleza' },
-  { id:17, name:'Sérum facial hidratante', description:'Fórmula ligera para todo tipo de piel. 30 ml.', price:15.5, image_url:U('1556228720-195a672e8a03'), emoji:'🧴', stock:16, category_name:'Belleza' },
-  { id:18, name:'Lámpara LED de escritorio', description:'Varios niveles de luz, recargable y plegable.', price:19, emoji:'💡', stock:30, category_name:'Hogar' },
-  { id:19, name:'Botella térmica de acero', description:'Mantiene frío 24 h y caliente 12 h. Libre de BPA.', price:16.5, emoji:'🧊', stock:33, category_name:'Deportes' },
-  { id:20, name:'Balón de fútbol n.º 5', description:'Costuras reforzadas, ideal para cancha y entrenamiento.', price:21, emoji:'⚽', stock:17, category_name:'Deportes' }
-];
-
-const BANNERS = [
-  { t:'Nuevos productos', s:'Descubre lo último de nuestro catálogo', c:'from-orange-500 to-red-500', e:'🛍️', f:()=>sortNew() },
-  { t:'Ofertas del momento', s:'Productos con descuento', c:'from-indigo-600 to-blue-500', e:'🔥', f:()=>showOffers() },
-  { t:'Pide por WhatsApp', s:'Arma tu carrito y confirma tu pedido', c:'from-emerald-600 to-teal-500', e:'💬', f:()=>toggleCart() }
-];
 
 /* ============================================================
    ESTADO
@@ -237,7 +207,7 @@ const disc = p => p.old_price && p.old_price > p.price ? Math.round((1 - p.price
 const icons = () => window.lucide && lucide.createIcons();
 const prod = id => products.find(p => p.id === id);
 
-/* Imagen con respaldo: si la foto no carga, se ve el emoji sobre un fondo suave */
+/* Imagen con respaldo */
 function media(p, cls = '', src) {
   const bg = ['from-orange-100 to-amber-50','from-sky-100 to-indigo-50','from-emerald-100 to-teal-50','from-pink-100 to-rose-50','from-violet-100 to-purple-50'][p.id % 5];
   const url = src || p.image_url;
@@ -251,13 +221,33 @@ function media(p, cls = '', src) {
 async function loadProducts() {
   $('productGrid').innerHTML = Array.from({length:8}).map(() => `
     <div class="bg-white rounded-xl overflow-hidden"><div class="skeleton aspect-square"></div><div class="p-3 space-y-2"><div class="skeleton h-3 rounded"></div><div class="skeleton h-3 w-2/3 rounded"></div><div class="skeleton h-5 w-1/2 rounded"></div></div></div>`).join('');
-  let data = MOCK_PRODUCTS;
+  
+  let data = [];
   if (CONFIG.useApi) {
     try {
-      const j = await (await fetch(`${CONFIG.api}/api/products`)).json();
-      if (Array.isArray(j) && j.length) data = j.map(p => ({ ...p, price:Number(p.price), old_price:p.old_price ? Number(p.old_price) : null, stock:Number(p.stock ?? 0), category_name:p.category_name || 'General' }));
-    } catch (e) { console.warn('API no disponible, usando datos de ejemplo'); }
-  } else await new Promise(r => setTimeout(r, 300));
+      const res = await fetch(`${CONFIG.api}/api/products`);
+      if (!res.ok) throw new Error('Error de red');
+      const j = await res.json();
+      if (Array.isArray(j) && j.length) {
+        data = j.map(p => ({ 
+          ...p, 
+          price: Number(p.price), 
+          old_price: p.old_price ? Number(p.old_price) : null, 
+          stock: Number(p.stock ?? 0), 
+          category_name: p.category_name || 'General' 
+        }));
+      }
+    } catch (e) { 
+      console.warn('API no disponible:', e); 
+      $('productGrid').innerHTML = `<p class="text-red-500 text-center col-span-full py-10">Error al cargar los productos. Revisa la conexión.</p>`;
+      return;
+    }
+  } else {
+    // Si en algún momento quieres volver a probar sin API, aquí irían los MOCK_PRODUCTS
+    data = [];
+    await new Promise(r => setTimeout(r, 300));
+  }
+  
   products = data;
   cart = cart.filter(i => prod(i.id) && prod(i.id).stock > 0);
   renderAll();
@@ -292,6 +282,12 @@ function renderCats() {
 }
 
 let heroIdx = 0, heroTimer;
+const BANNERS = [
+  { t:'Nuevos productos', s:'Descubre lo último de nuestro catálogo', c:'from-orange-500 to-red-500', e:'🛍️', f:()=>sortNew() },
+  { t:'Ofertas del momento', s:'Productos con descuento', c:'from-indigo-600 to-blue-500', e:'🔥', f:()=>showOffers() },
+  { t:'Pide por WhatsApp', s:'Arma tu carrito y confirma tu pedido', c:'from-emerald-600 to-teal-500', e:'💬', f:()=>toggleCart() }
+];
+
 function renderHero() {
   $('hero').innerHTML = BANNERS.map((b, i) => `
     <button onclick="BANNERS[${i}].f()" class="min-w-full snap-start h-32 sm:h-44 md:h-56 bg-gradient-to-r ${b.c} text-white text-left px-6 md:px-12 flex items-center justify-between">

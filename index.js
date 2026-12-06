@@ -9,13 +9,14 @@ const PORT = process.env.PORT || 3000;
 
 app.use(cors());
 app.use(express.json());
+
+// Servir las imágenes locales
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
-app.use('/app', express.static(path.join(__dirname, 'public')));
 
-app.get('/', (req, res) => {
-  res.send('API del catálogo funcionando correctamente');
-});
+// SERVIR EL FRONTEND EN LA RAÍZ DIRECTAMENTE
+app.use(express.static(path.join(__dirname, 'public')));
 
+// API de productos
 app.get('/api/products', async (req, res) => {
   const { search } = req.query;
   const params = [];
@@ -53,7 +54,13 @@ app.get('/api/products', async (req, res) => {
   }
 });
 
+// Ruta comodín para el frontend (SPA)
+// Esto atrapa cualquier ruta que no sea de la API y devuelve el index.html
+app.get('*', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
 app.listen(PORT, () => {
   console.log(`Servidor escuchando en el puerto ${PORT}`);
-  console.log(`Interfaz disponible en http://localhost:${PORT}/app`);
+  console.log(`Catálogo disponible en http://localhost:${PORT}`);
 });
