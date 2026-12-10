@@ -195,7 +195,6 @@ let openPanel = null;
 let detailId = null, detailImg = 0, detailQty = 1;
 
 const $ = id => document.getElementById(id);
-// MONEDA CAMBIADA A CÓRDOBAS
 const money = n => 'C$' + Number(n).toFixed(2);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const disc = p => p.old_price && p.old_price > p.price ? Math.round((1 - p.price / p.old_price) * 100) : 0;
@@ -232,7 +231,6 @@ async function loadProducts() {
           old_price: p.old_price ? Number(p.old_price) : null,
           wholesale_price: p.wholesale_price ? Number(p.wholesale_price) : null,
           wholesale_min: p.wholesale_min ? Number(p.wholesale_min) : null,
-          stock: Number(p.stock ?? 0),
           category_name: p.category_name || 'General'
         }));
       }
@@ -246,7 +244,6 @@ async function loadProducts() {
   }
 
   products = data;
-  cart = cart.filter(i => prod(i.id) && prod(i.id).stock > 0);
   renderAll();
 }
 
@@ -297,7 +294,7 @@ function renderHero() {
 function paintDots() { [...$('heroDots').children].forEach((d, i) => { d.className = `h-1.5 rounded-full transition-all ${i === heroIdx ? 'w-5 bg-white' : 'w-1.5 bg-white/60'}`; }); }
 
 function renderFeatured() {
-  const list = products.filter(p => p.featured && p.stock > 0).slice(0, 10);
+  const list = products.filter(p => p.featured).slice(0, 10);
   $('featSection').dataset.empty = list.length ? '' : '1';
   $('featRow').innerHTML = list.map(p => `
     <div onclick="openDetail(${p.id})" class="min-w-[130px] w-[130px] md:min-w-[170px] md:w-[170px] cursor-pointer">
@@ -314,7 +311,7 @@ function getFiltered() {
     (F.cat === 'Todos' || p.category_name === F.cat) &&
     (!q || (p.name + ' ' + (p.description || '') + ' ' + p.category_name).toLowerCase().includes(q)) &&
     (!F.offerOnly || disc(p) > 0));
-  const s = { priceAsc:(a,b)=>a.price-b.price, priceDesc:(a,b)=>b.price-a.price, new:(a,b)=>b.id-a.id, rel:(a,b)=>(b.stock>0)-(a.stock>0) }[F.sort];
+  const s = { priceAsc:(a,b)=>a.price-b.price, priceDesc:(a,b)=>b.price-a.price, new:(a,b)=>b.id-a.id, rel:(a,b)=>b.id-a.id }[F.sort];
   return r.sort(s);
 }
 const isFiltering = () => F.cat !== 'Todos' || F.q || F.offerOnly;
@@ -334,7 +331,7 @@ function renderList() {
 }
 
 function cardHTML(p) {
-  const out = p.stock <= 0, d = disc(p);
+  const d = disc(p);
   const wsBadge = hasWs(p) ? `<span class="inline-block bg-emerald-100 text-emerald-700 text-[10px] font-bold px-1.5 py-0.5 rounded mt-1">Cajón (${p.wholesale_min} u.): ${money(p.wholesale_price)} c/u</span>` : '';
 
   return `
@@ -342,11 +339,10 @@ function cardHTML(p) {
     <div class="relative cursor-pointer" onclick="openDetail(${p.id})">
       ${media(p, 'aspect-square')}
       ${d ? `<span class="absolute top-0 left-0 bg-deal-500 text-white text-[11px] font-bold px-2 py-1 rounded-br-lg">-${d}%</span>` : ''}
-      ${out ? `<div class="absolute inset-0 bg-white/60 flex items-center justify-center"><span class="bg-navy-900 text-white px-3 py-1 rounded-full text-xs font-bold">AGOTADO</span></div>` : ''}
     </div>
     <div class="p-2.5 flex flex-col flex-1">
       <h3 onclick="openDetail(${p.id})" class="clamp2 text-[13px] leading-snug cursor-pointer min-h-[2.4em]">${esc(p.name)}</h3>
-      <p class="text-[11px] text-gray-400 mt-0.5">${esc(p.category_name)}${!out && p.stock <= 5 ? ` · <span class="text-deal-500 font-semibold">¡Quedan ${p.stock}!</span>` : ''}</p>
+      <p class="text-[11px] text-gray-400 mt-0.5">${esc(p.category_name)}</p>
       <div class="flex items-end justify-between mt-auto pt-2">
         <div class="leading-none">
           <span class="text-lg font-extrabold ${d ? 'text-deal-500' : 'text-gray-900'}">${money(p.price)}</span>
@@ -354,9 +350,9 @@ function cardHTML(p) {
           ${d ? `<span class="block text-[11px] text-gray-400 line-through mt-0.5">${money(p.old_price)}</span>` : ''}
           ${wsBadge}
         </div>
-        <button onclick="addToCart(${p.id})" ${out ? 'disabled' : ''} aria-label="Agregar al carrito"
-          class="w-9 h-9 rounded-full flex items-center justify-center transition ${out ? 'bg-gray-100 text-gray-300' : 'bg-brand-500 hover:bg-brand-600 text-white active:scale-90'}">
-          <i data-lucide="${out ? 'ban' : 'plus'}" class="w-5 h-5"></i></button>
+        <button onclick="addToCart(${p.id})" aria-label="Agregar al carrito"
+          class="w-9 h-9 rounded-full flex items-center justify-center transition bg-brand-500 hover:bg-brand-600 text-white active:scale-90">
+          <i data-lucide="plus" class="w-5 h-5"></i></button>
       </div>
     </div>
   </div>`;
@@ -391,7 +387,7 @@ function openDetail(id) {
 }
 function renderDetail() {
   const p = prod(detailId); if (!p) return;
-  const out = p.stock <= 0, d = disc(p), ws = hasWs(p), wsNow = isWs(p, detailQty);
+  const d = disc(p), ws = hasWs(p), wsNow = isWs(p, detailQty);
   const gallery = (p.images && p.images.length ? p.images : [p.image_url]).filter(Boolean);
   const related = products.filter(x => x.category_name === p.category_name && x.id !== p.id).slice(0, 6);
 
@@ -429,7 +425,6 @@ function renderDetail() {
             <span class="w-10 text-center font-semibold">${detailQty}</span>
             <button onclick="dQty(1)" class="w-10 h-10 flex items-center justify-center"><i data-lucide="plus" class="w-4 h-4"></i></button>
           </div>
-          <span class="text-xs ${out || p.stock <= 5 ? 'text-deal-500' : 'text-green-600'}">${out ? 'Sin inventario' : p.stock <= 5 ? `¡Solo quedan ${p.stock}!` : `${p.stock} disponibles`}</span>
         </div>
         <p class="mt-3 text-sm">Subtotal: <span class="font-extrabold text-deal-500">${money(unitPrice(p, detailQty) * detailQty)}</span></p>
         <div class="mt-4"><h3 class="font-semibold text-sm mb-1">Especificaciones</h3><p class="text-sm text-gray-600 leading-relaxed whitespace-pre-line">${esc(p.description || 'Sin especificaciones')}</p></div>
@@ -440,17 +435,16 @@ function renderDetail() {
         <div onclick="openDetail(${r.id})" class="min-w-[110px] w-[110px] cursor-pointer">${media(r, 'h-28 rounded-lg')}
           <p class="text-xs mt-1 clamp2">${esc(r.name)}</p><p class="text-sm font-bold text-deal-500">${money(r.price)}</p></div>`).join('')}</div></div>` : ''}`;
   $('detailBar').innerHTML = `
-    <button onclick="addToCart(${p.id}, detailQty); closeAll();" ${out ? 'disabled' : ''} class="flex-1 h-12 rounded-xl font-bold text-sm ${out ? 'bg-gray-200 text-gray-400' : 'bg-brand-500 hover:bg-brand-600 text-white'}">${out ? 'Agotado' : 'Agregar al carrito'}</button>
-    <button onclick="buyNow(${p.id})" ${out ? 'disabled' : ''} class="flex-1 h-12 rounded-xl font-bold text-sm ${out ? 'bg-gray-200 text-gray-400' : 'bg-deal-500 hover:bg-deal-600 text-white'}">Comprar ahora</button>`;
+    <button onclick="addToCart(${p.id}, detailQty); closeAll();" class="flex-1 h-12 rounded-xl font-bold text-sm bg-brand-500 hover:bg-brand-600 text-white">Agregar al carrito</button>
+    <button onclick="buyNow(${p.id})" class="flex-1 h-12 rounded-xl font-bold text-sm bg-deal-500 hover:bg-deal-600 text-white">Comprar ahora</button>`;
   icons();
 }
-function dQty(c) { const p = prod(detailId), n = detailQty + c; if (n < 1) return; if (n > p.stock) return toast('No hay más stock disponible'); detailQty = n; renderDetail(); }
+function dQty(c) { detailQty = detailQty + c; if (detailQty < 1) detailQty = 1; renderDetail(); }
 function buyNow(id) { addToCart(id, detailQty, true); closeAll(); setTimeout(toggleCart, 60); }
 
 function addToCart(id, qty = 1, silent = false) {
-  const p = prod(id); if (!p || p.stock <= 0) return;
-  const ex = cart.find(i => i.id === id), have = ex ? ex.qty : 0;
-  if (have + qty > p.stock) return toast('No hay más stock disponible');
+  const p = prod(id); if (!p) return;
+  const ex = cart.find(i => i.id === id);
   if (ex) ex.qty += qty; else cart.push({ id, qty });
   saveCart();
   if (!silent) {
@@ -461,8 +455,6 @@ function addToCart(id, qty = 1, silent = false) {
 }
 function changeQty(id, c) {
   const it = cart.find(i => i.id === id); if (!it) return;
-  const p = prod(id);
-  if (c > 0 && it.qty + c > p.stock) return toast('No hay más stock disponible');
   it.qty += c; if (it.qty <= 0) cart = cart.filter(i => i.id !== id);
   saveCart();
 }
