@@ -19,10 +19,10 @@ app.use(express.static(path.join(__dirname, 'public')));
    ESQUEMA
    ============================================================ */
 async function ensureSchema() {
-  await pool.query(`CREATE TABLE IF NOT EXISTS categories (id SERIAL PRIMARY KEY, name VARCHAR(100) NOT NULL)`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS categories (id SERIAL PRIMARY KEY, name VARCHAR(100) NOT NULL UNIQUE)`);
   await pool.query(`CREATE TABLE IF NOT EXISTS products (
     id SERIAL PRIMARY KEY, name VARCHAR(200) NOT NULL, description TEXT, price NUMERIC(10,2) NOT NULL DEFAULT 0,
-    image_url TEXT, category_id INTEGER REFERENCES categories(id), is_active BOOLEAN DEFAULT true, stock INTEGER DEFAULT 0,
+    image_url TEXT, category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL, is_active BOOLEAN DEFAULT true, stock INTEGER DEFAULT 0,
     created_at TIMESTAMP DEFAULT NOW(), updated_at TIMESTAMP DEFAULT NOW()
   )`);
   const alters = [
@@ -41,15 +41,6 @@ async function ensureSchema() {
    ============================================================ */
 const IMG_URL_SQL = `CASE WHEN p.image_data IS NOT NULL THEN '/api/products/' || p.id || '/image?v=' || FLOOR(EXTRACT(EPOCH FROM COALESCE(p.updated_at, p.created_at)))::bigint ELSE p.image_url END`;
 const SELECT_FIELDS = `p.id, p.name, p.description, p.price, p.old_price, p.wholesale_price, p.wholesale_min, ${IMG_URL_SQL} AS image_url, p.category_id, c.name AS category_name, p.is_active, p.featured, p.stock, p.created_at, p.updated_at`;
-
-async function resolveCategory(name) {
-  name = String(name || '').trim().slice(0, 100);
-  if (!name) return null;
-  const found = await pool.query('SELECT id FROM categories WHERE lower(name) = lower($1) LIMIT 1', [name]);
-  if (found.rows[0]) return found.rows[0].id;
-  const created = await pool.query('INSERT INTO categories (name) VALUES ($1) RETURNING id', [name]);
-  return created.rows[0].id;
-}
 
 function parseImage(dataUrl) {
   if (!dataUrl) return null;
@@ -104,13 +95,9 @@ function requireAdmin(req, res, next) {
 app.post('/api/admin/login', (req, res) => {
   if (!ADMIN_PASSWORD) return res.status(503).json({ error: 'Admin desactivado' });
   const { username, password } = req.body || {};
-  
   const userOk = username && crypto.timingSafeEqual(sha(username.toLowerCase()), sha(ADMIN_USER.toLowerCase()));
   const passOk = password && crypto.timingSafeEqual(sha(password), sha(ADMIN_PASSWORD));
-  
-  if (!userOk || !passOk) {
-    return res.status(401).json({ error: 'Usuario o contraseña incorrectos' });
-  }
+  if (!userOk || !passOk) return res.status(401).json({ error: 'Usuario o contraseña incorrectos' });
   res.json({ token: adminToken() });
 });
 
@@ -132,9 +119,7 @@ app.get('/api/products', async (req, res) => {
   try {
     const { rows } = await pool.query(query, params);
     res.json(rows);
-  } catch (err) {
-    res.status(500).json({ error: 'Error interno' });
-  }
+  } catch (err) { res.status(500).json({ error: 'Error interno' }); }
 });
 
 app.get('/api/products/:id/image', async (req, res) => {
@@ -146,24 +131,15 @@ app.get('/api/products/:id/image', async (req, res) => {
     res.set('Content-Type', rows[0].image_mime || 'image/jpeg');
     res.set('Cache-Control', 'public, max-age=31536000, immutable');
     res.send(rows[0].image_data);
-  } catch (err) {
-    res.status(500).end();
-  }
+  } catch (err) { res.status(500).end(); }
 });
 
 /* ============================================================
-   API ADMIN (CRUD)
+   API ADMIN (PRODUCTOS)
    ============================================================ */
 app.get('/api/admin/products', requireAdmin, async (req, res) => {
   try {
     const { rows } = await pool.query(`SELECT ${SELECT_FIELDS} FROM products p LEFT JOIN categories c ON c.id = p.category_id ORDER BY p.created_at DESC`);
-    res.json(rows);
-  } catch (err) { res.status(500).json({ error: 'Error interno' }); }
-});
-
-app.get('/api/admin/categories', requireAdmin, async (req, res) => {
-  try {
-    const { rows } = await pool.query('SELECT id, name FROM categories ORDER BY name');
     res.json(rows);
   } catch (err) { res.status(500).json({ error: 'Error interno' }); }
 });
@@ -173,7 +149,8 @@ app.post('/api/admin/products', requireAdmin, async (req, res) => {
     const { v, error } = cleanBody(req.body || {});
     if (error) return res.status(400).json({ error });
     const img = parseImage(req.body.image_data);
-    const category_id = await resolveCategory(req.body.category_name);
+    let category_id = null;
+    if (req.body.category_id) category_id = parseInt(req.body.category_id, 10);
 
     const { rows } = await pool.query(
       `INSERT INTO products (name, description, price, old_price, wholesale_price, wholesale_min, stock, featured, is_active, category_id, image_data, image_mime, created_at, updated_at)
@@ -181,9 +158,7 @@ app.post('/api/admin/products', requireAdmin, async (req, res) => {
       [v.name, v.description, v.price, v.old_price, v.wholesale_price, v.wholesale_min, v.stock, v.featured, v.is_active, category_id, img ? img.buf : null, img ? img.mime : null]
     );
     res.status(201).json({ id: rows[0].id });
-  } catch (err) {
-    res.status(400).json({ error: err.message || 'No se pudo crear' });
-  }
+  } catch (err) { res.status(400).json({ error: err.message || 'No se pudo crear' }); }
 });
 
 app.put('/api/admin/products/:id', requireAdmin, async (req, res) => {
@@ -193,7 +168,9 @@ app.put('/api/admin/products/:id', requireAdmin, async (req, res) => {
     const { v, error } = cleanBody(req.body || {});
     if (error) return res.status(400).json({ error });
     const img = parseImage(req.body.image_data);
-    const category_id = await resolveCategory(req.body.category_name);
+    
+    let category_id = null;
+    if (req.body.category_id) category_id = parseInt(req.body.category_id, 10);
 
     const vals = [v.name, v.description, v.price, v.old_price, v.wholesale_price, v.wholesale_min, v.stock, v.featured, v.is_active, category_id];
     const sets = ['name=$1', 'description=$2', 'price=$3', 'old_price=$4', 'wholesale_price=$5', 'wholesale_min=$6', 'stock=$7', 'featured=$8', 'is_active=$9', 'category_id=$10', 'updated_at=NOW()'];
@@ -208,9 +185,7 @@ app.put('/api/admin/products/:id', requireAdmin, async (req, res) => {
     const r = await pool.query(`UPDATE products SET ${sets.join(', ')} WHERE id=$${vals.length}`, vals);
     if (!r.rowCount) return res.status(404).json({ error: 'Producto no encontrado' });
     res.json({ ok: true });
-  } catch (err) {
-    res.status(400).json({ error: err.message || 'No se pudo guardar' });
-  }
+  } catch (err) { res.status(400).json({ error: err.message || 'No se pudo guardar' }); }
 });
 
 app.delete('/api/admin/products/:id', requireAdmin, async (req, res) => {
@@ -219,11 +194,59 @@ app.delete('/api/admin/products/:id', requireAdmin, async (req, res) => {
     if (!Number.isInteger(id)) return res.status(400).json({ error: 'ID no válido' });
     await pool.query('DELETE FROM products WHERE id = $1', [id]);
     res.json({ ok: true });
+  } catch (err) { res.status(500).json({ error: 'No se pudo eliminar' }); }
+});
+
+/* ============================================================
+   API ADMIN (CATEGORÍAS)
+   ============================================================ */
+app.get('/api/admin/categories', requireAdmin, async (req, res) => {
+  try {
+    const { rows } = await pool.query('SELECT id, name FROM categories ORDER BY name');
+    res.json(rows);
+  } catch (err) { res.status(500).json({ error: 'Error interno' }); }
+});
+
+app.post('/api/admin/categories', requireAdmin, async (req, res) => {
+  try {
+    const name = String(req.body.name || '').trim();
+    if (!name) return res.status(400).json({ error: 'El nombre es obligatorio' });
+    const { rows } = await pool.query('INSERT INTO categories (name) VALUES ($1) RETURNING id', [name]);
+    res.status(201).json({ id: rows[0].id });
   } catch (err) {
-    res.status(500).json({ error: 'No se pudo eliminar' });
+    if (err.code === '23505') return res.status(400).json({ error: 'Esa categoría ya existe' });
+    res.status(500).json({ error: 'Error al crear la categoría' });
   }
 });
 
+app.put('/api/admin/categories/:id', requireAdmin, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const name = String(req.body.name || '').trim();
+    if (!Number.isInteger(id) || !name) return res.status(400).json({ error: 'Datos inválidos' });
+    
+    const r = await pool.query('UPDATE categories SET name = $1 WHERE id = $2', [name, id]);
+    if (!r.rowCount) return res.status(404).json({ error: 'Categoría no encontrada' });
+    res.json({ ok: true });
+  } catch (err) {
+    if (err.code === '23505') return res.status(400).json({ error: 'Esa categoría ya existe' });
+    res.status(500).json({ error: 'Error al actualizar la categoría' });
+  }
+});
+
+app.delete('/api/admin/categories/:id', requireAdmin, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (!Number.isInteger(id)) return res.status(400).json({ error: 'ID inválido' });
+    
+    await pool.query('DELETE FROM categories WHERE id = $1', [id]);
+    res.json({ ok: true });
+  } catch (err) { res.status(500).json({ error: 'Error al eliminar la categoría' }); }
+});
+
+/* ============================================================
+   RUTAS FINALES
+   ============================================================ */
 app.use('/api', (req, res) => res.status(404).json({ error: 'No encontrado' }));
 app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
 app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));

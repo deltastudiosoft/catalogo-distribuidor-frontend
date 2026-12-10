@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#ffffff" />
-  <title>TechStore - Catálogo de Computadoras</title>
+  <title>TechStore - Catálogo</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
@@ -48,7 +48,6 @@
         <span class="absolute right-1 top-1 h-8 w-10 bg-brand-500 rounded-full flex items-center justify-center pointer-events-none"><i data-lucide="search" class="w-4 h-4 text-white"></i></span>
       </div>
       
-      <!-- Ícono de Login -->
       <button onclick="goToAdmin()" class="relative text-gray-800 p-2 hover:bg-gray-100 rounded-lg flex items-center justify-center" title="Acceso Administrativo">
         <i data-lucide="user-circle" class="w-6 h-6"></i>
       </button>
@@ -64,7 +63,6 @@
   </header>
 
   <main class="max-w-7xl mx-auto w-full flex-1">
-    <!-- BANNER -->
     <section id="heroSection" class="px-3 md:px-4 pt-3">
       <div class="relative rounded-xl overflow-hidden">
         <div id="hero" class="flex overflow-x-auto snap-x-s no-scrollbar"></div>
@@ -72,7 +70,6 @@
       </div>
     </section>
 
-    <!-- CATEGORÍAS -->
     <section id="catSection" class="px-3 md:px-4 pt-3">
       <div class="bg-white rounded-xl p-3">
         <h2 class="font-bold text-sm md:text-base mb-3">Categorías</h2>
@@ -80,7 +77,6 @@
       </div>
     </section>
 
-    <!-- DESTACADOS -->
     <section id="featSection" class="px-3 md:px-4 pt-3">
       <div class="bg-white rounded-xl p-3">
         <div class="flex items-center justify-between mb-3">
@@ -90,7 +86,6 @@
       </div>
     </section>
 
-    <!-- LISTADO -->
     <section class="px-3 md:px-4 pt-3 pb-6" id="listSection">
       <div class="flex items-center justify-between gap-2 mb-2">
         <div class="min-w-0">
@@ -129,7 +124,6 @@
     <div class="border-t border-white/10 text-center text-xs text-gray-500 py-3">&copy; 2026 TechStore. Todos los derechos reservados.</div>
   </footer>
 
-  <!-- NAV INFERIOR (móvil) -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-gray-200 grid grid-cols-3 pb-[env(safe-area-inset-bottom)]">
     <button onclick="goHome()" class="flex flex-col items-center py-2 text-[10px] font-medium text-gray-600"><i data-lucide="home" class="w-5 h-5"></i>Inicio</button>
     <button onclick="toggleCats()" class="flex flex-col items-center py-2 text-[10px] font-medium text-gray-600"><i data-lucide="layout-grid" class="w-5 h-5"></i>Categorías</button>
@@ -139,14 +133,12 @@
 
   <div id="overlay" class="fixed inset-0 bg-black/50 z-40 hidden opacity-0 fade" onclick="closeAll()"></div>
 
-  <!-- CATEGORÍAS (móvil) -->
   <aside id="catSheet" class="sheet fixed z-50 bg-white shadow-2xl inset-x-0 bottom-0 max-h-[80vh] rounded-t-2xl translate-y-full flex flex-col">
     <div class="p-4 border-b flex items-center justify-between"><h3 class="font-bold">Categorías</h3>
       <button onclick="closeAll()" class="p-1.5 rounded-full hover:bg-gray-100"><i data-lucide="x" class="w-5 h-5"></i></button></div>
     <div id="catSheetList" class="p-3 overflow-y-auto grid grid-cols-3 gap-3"></div>
   </aside>
 
-  <!-- DETALLE -->
   <aside id="detail" class="sheet fixed z-50 bg-white shadow-2xl flex flex-col
     inset-x-0 bottom-0 h-[92vh] rounded-t-2xl translate-y-full
     md:inset-auto md:top-1/2 md:left-1/2 md:w-[860px] md:max-w-[94vw] md:h-auto md:max-h-[90vh] md:rounded-2xl md:-translate-x-1/2 md:-translate-y-1/2 md:scale-95 md:opacity-0 md:pointer-events-none">
@@ -155,7 +147,6 @@
     <div id="detailBar" class="p-3 border-t bg-white flex gap-2 pb-[max(12px,env(safe-area-inset-bottom))]"></div>
   </aside>
 
-  <!-- CARRITO -->
   <aside id="cartSidebar" class="sheet fixed top-0 right-0 h-full w-full max-w-md bg-gray-50 shadow-2xl z-50 flex flex-col translate-x-full">
     <div class="p-4 bg-white border-b flex items-center justify-between">
       <h2 class="font-bold flex items-center gap-2"><i data-lucide="shopping-cart" class="w-5 h-5 text-brand-500"></i>Tu carrito <span id="cartTitleCount" class="text-gray-400 font-normal text-sm"></span></h2>
@@ -164,7 +155,7 @@
     <div id="cartItems" class="flex-1 overflow-y-auto p-3 space-y-2.5"></div>
     <div id="cartFooter" class="bg-white border-t p-4 space-y-3 pb-[max(16px,env(safe-area-inset-bottom))]">
       <input id="custName" placeholder="Tu nombre (opcional)" class="w-full h-10 px-3 border rounded-lg text-sm" />
-      <div class="flex justify-between items-center"><span class="font-semibold text-gray-600">Total</span><span id="cartTotal" class="text-xl font-extrabold text-deal-500">$0.00</span></div>
+      <div class="flex justify-between items-center"><span class="font-semibold text-gray-600">Total</span><span id="cartTotal" class="text-xl font-extrabold text-deal-500">C$0.00</span></div>
       <button id="whatsappBtn" onclick="sendWhatsApp()" class="w-full h-12 rounded-xl font-bold flex items-center justify-center gap-2 bg-green-500 text-white hover:bg-green-600 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed">
         <i data-lucide="message-circle" class="w-5 h-5"></i>Enviar pedido por WhatsApp
       </button>
@@ -188,7 +179,8 @@ const CAT_ICONS = {
   'Monitores':'🖵',
   'Accesorios':'⌨️',
   'Componentes':'🔧',
-  'Almacenamiento':'💾'
+  'Almacenamiento':'💾',
+  'Dulces':'🍬'
 };
 
 const LS = {
@@ -203,7 +195,8 @@ let openPanel = null;
 let detailId = null, detailImg = 0, detailQty = 1;
 
 const $ = id => document.getElementById(id);
-const money = n => '$' + Number(n).toFixed(2);
+// MONEDA CAMBIADA A CÓRDOBAS
+const money = n => 'C$' + Number(n).toFixed(2);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const disc = p => p.old_price && p.old_price > p.price ? Math.round((1 - p.price / p.old_price) * 100) : 0;
 const icons = () => window.lucide && lucide.createIcons();
@@ -213,9 +206,7 @@ const hasWs = p => !!(p.wholesale_price && p.wholesale_min > 1 && p.wholesale_pr
 const isWs = (p, q) => hasWs(p) && q >= p.wholesale_min;
 const unitPrice = (p, q) => isWs(p, q) ? p.wholesale_price : p.price;
 
-function goToAdmin() {
-  window.location.href = '/admin';
-}
+function goToAdmin() { window.location.href = '/admin'; }
 
 function media(p, cls = '', src) {
   const bg = ['from-orange-100 to-amber-50','from-sky-100 to-indigo-50','from-emerald-100 to-teal-50','from-pink-100 to-rose-50','from-violet-100 to-purple-50'][p.id % 5];
@@ -314,7 +305,7 @@ function renderFeatured() {
         ${disc(p) ? `<span class="absolute top-1 left-1 bg-deal-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">-${disc(p)}%</span>` : ''}</div>
       <p class="text-[12px] mt-1.5 clamp2 leading-snug">${esc(p.name)}</p>
       <p class="font-extrabold text-deal-500">${money(p.price)}</p>
-      ${hasWs(p) ? `<p class="text-[11px] text-emerald-600 font-semibold">Mayor: ${money(p.wholesale_price)}</p>` : ''}</div>`).join('');
+      ${hasWs(p) ? `<p class="text-[11px] text-emerald-600 font-semibold">Cajón: ${money(p.wholesale_price)}</p>` : ''}</div>`).join('');
 }
 
 function getFiltered() {
@@ -344,8 +335,7 @@ function renderList() {
 
 function cardHTML(p) {
   const out = p.stock <= 0, d = disc(p);
-  // Etiqueta visual en el catálogo
-  const wsBadge = hasWs(p) ? `<span class="inline-block bg-emerald-100 text-emerald-700 text-[10px] font-bold px-1.5 py-0.5 rounded mt-1">Desde ${p.wholesale_min} u. a ${money(p.wholesale_price)}</span>` : '';
+  const wsBadge = hasWs(p) ? `<span class="inline-block bg-emerald-100 text-emerald-700 text-[10px] font-bold px-1.5 py-0.5 rounded mt-1">Cajón (${p.wholesale_min} u.): ${money(p.wholesale_price)} c/u</span>` : '';
 
   return `
   <div class="card bg-white rounded-xl overflow-hidden flex flex-col relative">
@@ -405,7 +395,7 @@ function renderDetail() {
   const gallery = (p.images && p.images.length ? p.images : [p.image_url]).filter(Boolean);
   const related = products.filter(x => x.category_name === p.category_name && x.id !== p.id).slice(0, 6);
 
-  const priceLabel = wsNow ? '<span class="text-xs font-bold text-emerald-600 ml-2 uppercase tracking-wide">Precio por mayor</span>' : '<span class="text-xs font-bold text-gray-400 ml-2 uppercase tracking-wide">Precio por unidad</span>';
+  const priceLabel = wsNow ? '<span class="text-xs font-bold text-emerald-600 ml-2 uppercase tracking-wide">Precio por Cajón</span>' : '<span class="text-xs font-bold text-gray-400 ml-2 uppercase tracking-wide">Precio por Unidad</span>';
 
   $('detailBody').innerHTML = `
     <div class="md:grid md:grid-cols-2">
@@ -426,10 +416,10 @@ function renderDetail() {
 
         ${ws ? `<div class="mt-2 rounded-xl border p-3 ${wsNow ? 'border-emerald-400 bg-emerald-50' : 'border-gray-200 bg-gray-50'}">
           <div class="flex items-center justify-between">
-            <span class="text-sm font-semibold ${wsNow ? 'text-emerald-700' : 'text-gray-600'}">Precio por mayor (desde ${p.wholesale_min} u.)</span>
+            <span class="text-sm font-semibold ${wsNow ? 'text-emerald-700' : 'text-gray-600'}">Cajón / Mayoreo (desde ${p.wholesale_min} u.)</span>
             <span class="text-lg font-black ${wsNow ? 'text-emerald-700' : 'text-gray-500'}">${money(p.wholesale_price)} <span class="text-xs font-normal">c/u</span></span>
           </div>
-          <p class="text-xs mt-1 ${wsNow ? 'text-emerald-600 font-semibold' : 'text-gray-500'}">${wsNow ? '✓ Estás aplicando el precio por mayor' : `Agrega ${p.wholesale_min - detailQty} más para pagar ${money(p.wholesale_price)} cada uno`}</p>
+          <p class="text-xs mt-1 ${wsNow ? 'text-emerald-600 font-semibold' : 'text-gray-500'}">${wsNow ? '✓ Estás aplicando el precio de cajón' : `Agrega ${p.wholesale_min - detailQty} más para pagar ${money(p.wholesale_price)} cada uno`}</p>
         </div>` : ''}
 
         <div class="mt-4 flex items-center gap-4 flex-wrap">
@@ -465,7 +455,7 @@ function addToCart(id, qty = 1, silent = false) {
   saveCart();
   if (!silent) {
     const q = ex ? ex.qty : qty;
-    toast(isWs(p, q) ? `✓ ${p.name} agregado (Precio Mayor)` : `✓ ${p.name} agregado (Precio Unidad)`);
+    toast(isWs(p, q) ? `✓ ${p.name} agregado (Precio Cajón)` : `✓ ${p.name} agregado (Precio Unidad)`);
   }
   document.querySelectorAll('#cartCountH,#cartCountM').forEach(el => { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); });
 }
@@ -503,13 +493,12 @@ function renderCart() {
   $('cartItems').innerHTML = cart.map(i => {
     const p = prod(i.id), wsNow = isWs(p, i.qty), up = unitPrice(p, i.qty);
     
-    // Etiqueta visual en el carrito
     const priceTag = wsNow 
-      ? `<span class="inline-block bg-emerald-100 text-emerald-700 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase mt-0.5">Por mayor</span>`
-      : hasWs(p) ? `<span class="inline-block bg-gray-100 text-gray-500 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase mt-0.5">Por unidad</span>` : '';
+      ? `<span class="inline-block bg-emerald-100 text-emerald-700 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase mt-0.5">Cajón/Mayor</span>`
+      : hasWs(p) ? `<span class="inline-block bg-gray-100 text-gray-500 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase mt-0.5">Unidad</span>` : '';
 
     const hint = wsNow
-      ? `<span class="text-emerald-600 font-semibold text-[11px]">¡Precio por mayor aplicado!</span>`
+      ? `<span class="text-emerald-600 font-semibold text-[11px]">¡Precio de cajón aplicado!</span>`
       : hasWs(p) ? `<span class="text-emerald-600 text-[11px]">Lleva ${p.wholesale_min} y paga ${money(p.wholesale_price)} c/u</span>` : '';
 
     return `<div class="flex gap-3 bg-white p-2.5 rounded-xl shadow-sm">
@@ -546,7 +535,7 @@ function sendWhatsApp() {
   let m = "¡Hola! Quisiera hacer el siguiente pedido:\n\n";
   cart.forEach(i => {
     const p = prod(i.id), up = unitPrice(p, i.qty);
-    const tag = isWs(p, i.qty) ? '[MAYOR]' : '[UNIDAD]';
+    const tag = isWs(p, i.qty) ? '[CAJÓN/MAYOR]' : '[UNIDAD]';
     m += `• ${i.qty}x ${p.name} ${tag} (${money(up)} c/u) - ${money(lineTotal(i))}\n`;
   });
   m += `\n*Total del pedido: ${money(cartTotal())}*`;
