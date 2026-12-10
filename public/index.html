@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#ffffff" />
-  <title>Mi Catálogo</title>
+  <title>TechStore - Catálogo de Computadoras</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
@@ -40,10 +40,10 @@
   <!-- HEADER -->
   <header class="bg-white sticky top-0 z-30 shadow-sm">
     <div class="max-w-7xl mx-auto px-3 md:px-4 py-2.5 flex items-center gap-3">
-      <a href="#" onclick="goHome();return false;" class="text-gray-900 font-black text-xl md:text-2xl tracking-tight shrink-0">Mi Catálogo<span class="text-brand-500">.</span></a>
+      <a href="#" onclick="goHome();return false;" class="text-gray-900 font-black text-xl md:text-2xl tracking-tight shrink-0">TechStore<span class="text-brand-500">.</span></a>
 
       <div class="relative flex-1">
-        <input id="searchInput" type="search" autocomplete="off" placeholder="Buscar productos..."
+        <input id="searchInput" type="search" autocomplete="off" placeholder="Buscar computadoras, accesorios..."
           class="w-full h-10 pl-4 pr-12 rounded-full bg-gray-100 border-2 border-transparent text-sm focus:outline-none focus:bg-white focus:border-brand-500" />
         <span class="absolute right-1 top-1 h-8 w-10 bg-brand-500 rounded-full flex items-center justify-center pointer-events-none"><i data-lucide="search" class="w-4 h-4 text-white"></i></span>
       </div>
@@ -67,7 +67,7 @@
       </div>
     </section>
 
-    <!-- CATEGORÍAS CON IMAGEN -->
+    <!-- CATEGORÍAS -->
     <section id="catSection" class="px-3 md:px-4 pt-3">
       <div class="bg-white rounded-xl p-3">
         <h2 class="font-bold text-sm md:text-base mb-3">Categorías</h2>
@@ -79,7 +79,7 @@
     <section id="featSection" class="px-3 md:px-4 pt-3">
       <div class="bg-white rounded-xl p-3">
         <div class="flex items-center justify-between mb-3">
-          <h2 class="font-bold text-sm md:text-base">⭐ Destacados</h2>
+          <h2 class="font-bold text-sm md:text-base">⭐ Equipos Destacados</h2>
         </div>
         <div id="featRow" class="flex gap-3 overflow-x-auto no-scrollbar snap-x-s pb-1"></div>
       </div>
@@ -116,12 +116,12 @@
   <footer class="bg-gray-900 text-gray-300 text-sm mt-auto">
     <div class="max-w-7xl mx-auto px-4 py-6 flex flex-col md:flex-row items-center justify-between gap-3">
       <div class="text-center md:text-left">
-        <div class="text-white font-black text-lg">Mi Catálogo<span class="text-brand-500">.</span></div>
-        <p class="text-xs text-gray-400">Elige tus productos y confirma tu pedido por WhatsApp.</p>
+        <div class="text-white font-black text-lg">TechStore<span class="text-brand-500">.</span></div>
+        <p class="text-xs text-gray-400">Equipos de cómputo y accesorios de las mejores marcas.</p>
       </div>
       <a id="footWa" target="_blank" rel="noopener" class="inline-flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white text-sm font-semibold px-4 py-2 rounded-lg"><i data-lucide="message-circle" class="w-4 h-4"></i>Escríbenos por WhatsApp</a>
     </div>
-    <div class="border-t border-white/10 text-center text-xs text-gray-500 py-3">&copy; 2026 Mi Catálogo. Todos los derechos reservados.</div>
+    <div class="border-t border-white/10 text-center text-xs text-gray-500 py-3">&copy; 2026 TechStore. Todos los derechos reservados.</div>
   </footer>
 
   <!-- NAV INFERIOR (móvil) -->
@@ -180,9 +180,14 @@ const CONFIG = {
   pageSize: 12
 };
 
+// Iconos específicos para categorías de tecnología
 const CAT_ICONS = {
-  'Ropa':'👕','Calzado':'👟','Electrónica':'🎧','Hogar':'🏠','Belleza':'💄',
-  'Accesorios':'👜','Deportes':'⚽','Camisetas':'👕','Gorras':'🧢'
+  'Computadoras de Escritorio':'🖥️',
+  'Laptops':'💻',
+  'Monitores':'🖵',
+  'Accesorios':'⌨️',
+  'Componentes':'🔧',
+  'Almacenamiento':'💾'
 };
 
 /* ============================================================
@@ -193,7 +198,7 @@ const LS = {
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
 };
 let products = [];
-let cart = LS.get('cart_v3', []);     // [{id, qty}]
+let cart = LS.get('cart_v3', []);
 let F = { cat:'Todos', q:'', sort:'rel', offerOnly:false };
 let visible = CONFIG.pageSize;
 let openPanel = null;
@@ -205,11 +210,6 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const disc = p => p.old_price && p.old_price > p.price ? Math.round((1 - p.price / p.old_price) * 100) : 0;
 const icons = () => window.lucide && lucide.createIcons();
 const prod = id => products.find(p => p.id === id);
-
-/* ---------- Precio por unidad / por mayor ---------- */
-const hasWs = p => !!(p.wholesale_price && p.wholesale_min > 1 && p.wholesale_price < p.price);
-const isWs = (p, q) => hasWs(p) && q >= p.wholesale_min;
-const unitPrice = (p, q) => isWs(p, q) ? p.wholesale_price : p.price;
 
 /* Imagen con respaldo */
 function media(p, cls = '', src) {
@@ -237,8 +237,6 @@ async function loadProducts() {
           ...p,
           price: Number(p.price),
           old_price: p.old_price ? Number(p.old_price) : null,
-          wholesale_price: p.wholesale_price ? Number(p.wholesale_price) : null,
-          wholesale_min: p.wholesale_min ? Number(p.wholesale_min) : null,
           stock: Number(p.stock ?? 0),
           category_name: p.category_name || 'General'
         }));
@@ -288,9 +286,9 @@ function renderCats() {
 
 let heroIdx = 0, heroTimer;
 const BANNERS = [
-  { t:'Nuevos productos', s:'Descubre lo último de nuestro catálogo', c:'from-orange-500 to-red-500', e:'🛍️', f:()=>sortNew() },
-  { t:'Ofertas del momento', s:'Productos con descuento', c:'from-indigo-600 to-blue-500', e:'🔥', f:()=>showOffers() },
-  { t:'Pide por WhatsApp', s:'Arma tu carrito y confirma tu pedido', c:'from-emerald-600 to-teal-500', e:'💬', f:()=>toggleCart() }
+  { t:'Equipos de Alto Rendimiento', s:'Computadoras para gaming y trabajo profesional', c:'from-blue-600 to-indigo-700', e:'🖥️', f:()=>sortNew() },
+  { t:'Ofertas en Laptops', s:'Modelos seleccionados con descuento', c:'from-orange-500 to-red-500', e:'💻', f:()=>showOffers() },
+  { t:'Asesoría Personalizada', s:'Arma tu PC o consulta por WhatsApp', c:'from-emerald-600 to-teal-500', e:'💬', f:()=>toggleCart() }
 ];
 
 function renderHero() {
@@ -315,8 +313,7 @@ function renderFeatured() {
       <div class="relative rounded-lg overflow-hidden">${media(p, 'h-32 md:h-40')}
         ${disc(p) ? `<span class="absolute top-1 left-1 bg-deal-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">-${disc(p)}%</span>` : ''}</div>
       <p class="text-[12px] mt-1.5 clamp2 leading-snug">${esc(p.name)}</p>
-      <p class="font-extrabold text-deal-500">${money(p.price)}</p>
-      ${hasWs(p) ? `<p class="text-[11px] text-emerald-600 font-semibold">Mayor: ${money(p.wholesale_price)}</p>` : ''}</div>`).join('');
+      <p class="font-extrabold text-deal-500">${money(p.price)}</p></div>`).join('');
 }
 
 function getFiltered() {
@@ -359,9 +356,7 @@ function cardHTML(p) {
       <div class="flex items-end justify-between mt-auto pt-2">
         <div class="leading-none">
           <span class="text-lg font-extrabold ${d ? 'text-deal-500' : 'text-gray-900'}">${money(p.price)}</span>
-          <span class="text-[10px] text-gray-400">c/u</span>
           ${d ? `<span class="block text-[11px] text-gray-400 line-through mt-0.5">${money(p.old_price)}</span>` : ''}
-          ${hasWs(p) ? `<span class="block text-[11px] text-emerald-600 font-semibold mt-1">Mayor: ${money(p.wholesale_price)} · desde ${p.wholesale_min}</span>` : ''}
         </div>
         <button onclick="addToCart(${p.id})" ${out ? 'disabled' : ''} aria-label="Agregar al carrito"
           class="w-9 h-9 rounded-full flex items-center justify-center transition ${out ? 'bg-gray-100 text-gray-300' : 'bg-brand-500 hover:bg-brand-600 text-white active:scale-90'}">
@@ -407,7 +402,7 @@ function openDetail(id) {
 }
 function renderDetail() {
   const p = prod(detailId); if (!p) return;
-  const out = p.stock <= 0, d = disc(p), ws = hasWs(p), wsNow = isWs(p, detailQty);
+  const out = p.stock <= 0, d = disc(p);
   const gallery = (p.images && p.images.length ? p.images : [p.image_url]).filter(Boolean);
   const related = products.filter(x => x.category_name === p.category_name && x.id !== p.id).slice(0, 6);
   $('detailBody').innerHTML = `
@@ -422,16 +417,8 @@ function renderDetail() {
         <h2 class="text-lg md:text-xl font-bold leading-snug mt-0.5 pr-8">${esc(p.name)}</h2>
         <div class="mt-3 bg-gradient-to-r from-red-50 to-orange-50 rounded-xl p-3 flex items-end gap-2">
           <span class="text-3xl font-black ${d ? 'text-deal-500' : 'text-gray-900'}">${money(p.price)}</span>
-          <span class="text-xs text-gray-500 mb-1.5">por unidad</span>
           ${d ? `<span class="text-sm text-gray-400 line-through mb-1">${money(p.old_price)}</span><span class="ml-auto bg-deal-500 text-white text-xs font-bold px-2 py-1 rounded">-${d}%</span>` : ''}
         </div>
-        ${ws ? `<div class="mt-2 rounded-xl border p-3 ${wsNow ? 'border-emerald-400 bg-emerald-50' : 'border-emerald-200 bg-white'}">
-          <div class="flex items-center justify-between">
-            <span class="text-sm font-semibold text-emerald-700">Por mayor (desde ${p.wholesale_min} unidades)</span>
-            <span class="text-lg font-black text-emerald-700">${money(p.wholesale_price)} <span class="text-xs font-normal">c/u</span></span>
-          </div>
-          <p class="text-xs text-gray-500 mt-1">${wsNow ? '✓ Estás aplicando el precio por mayor' : `Agrega ${p.wholesale_min - detailQty} más para pagar ${money(p.wholesale_price)} cada uno`}</p>
-        </div>` : ''}
         <div class="mt-4 flex items-center gap-4 flex-wrap">
           <span class="text-sm font-semibold">Cantidad</span>
           <div class="flex items-center border rounded-lg">
@@ -441,11 +428,11 @@ function renderDetail() {
           </div>
           <span class="text-xs ${out || p.stock <= 5 ? 'text-deal-500' : 'text-green-600'}">${out ? 'Sin inventario' : p.stock <= 5 ? `¡Solo quedan ${p.stock}!` : `${p.stock} disponibles`}</span>
         </div>
-        <p class="mt-3 text-sm">Subtotal: <span class="font-extrabold text-deal-500">${money(unitPrice(p, detailQty) * detailQty)}</span></p>
-        <div class="mt-4"><h3 class="font-semibold text-sm mb-1">Descripción</h3><p class="text-sm text-gray-600 leading-relaxed">${esc(p.description || 'Sin descripción')}</p></div>
+        <p class="mt-3 text-sm">Subtotal: <span class="font-extrabold text-deal-500">${money(p.price * detailQty)}</span></p>
+        <div class="mt-4"><h3 class="font-semibold text-sm mb-1">Especificaciones</h3><p class="text-sm text-gray-600 leading-relaxed whitespace-pre-line">${esc(p.description || 'Sin especificaciones')}</p></div>
       </div>
     </div>
-    ${related.length ? `<div class="p-4 md:px-5 border-t"><h3 class="font-bold text-sm mb-3">También te puede gustar</h3>
+    ${related.length ? `<div class="p-4 md:px-5 border-t"><h3 class="font-bold text-sm mb-3">También te puede interesar</h3>
       <div class="flex gap-3 overflow-x-auto no-scrollbar">${related.map(r => `
         <div onclick="openDetail(${r.id})" class="min-w-[110px] w-[110px] cursor-pointer">${media(r, 'h-28 rounded-lg')}
           <p class="text-xs mt-1 clamp2">${esc(r.name)}</p><p class="text-sm font-bold text-deal-500">${money(r.price)}</p></div>`).join('')}</div></div>` : ''}`;
@@ -466,10 +453,7 @@ function addToCart(id, qty = 1, silent = false) {
   if (have + qty > p.stock) return toast('No hay más stock disponible');
   if (ex) ex.qty += qty; else cart.push({ id, qty });
   saveCart();
-  if (!silent) {
-    const q = ex ? ex.qty : qty;
-    toast(isWs(p, q) ? `✓ ${p.name} agregado (precio por mayor)` : `✓ ${p.name} agregado`);
-  }
+  if (!silent) toast(`✓ ${p.name} agregado`);
   document.querySelectorAll('#cartCountH,#cartCountM').forEach(el => { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); });
 }
 function changeQty(id, c) {
@@ -482,8 +466,7 @@ function changeQty(id, c) {
 function removeItem(id) { cart = cart.filter(i => i.id !== id); saveCart(); }
 function clearCart() { cart = []; saveCart(); }
 function saveCart() { LS.set('cart_v3', cart); updateBadges(); renderCart(); }
-const lineTotal = i => { const p = prod(i.id); return unitPrice(p, i.qty) * i.qty; };
-const cartTotal = () => cart.reduce((a, i) => a + lineTotal(i), 0);
+const cartTotal = () => cart.reduce((a, i) => a + prod(i.id).price * i.qty, 0);
 
 function updateBadges() {
   const n = cart.reduce((a, i) => a + i.qty, 0);
@@ -503,19 +486,15 @@ function renderCart() {
     icons(); return;
   }
   $('cartItems').innerHTML = cart.map(i => {
-    const p = prod(i.id), wsNow = isWs(p, i.qty), up = unitPrice(p, i.qty);
-    const hint = wsNow
-      ? `<span class="text-emerald-600 font-semibold">Precio por mayor aplicado</span>`
-      : hasWs(p) ? `<span class="text-emerald-600">Lleva ${p.wholesale_min} y paga ${money(p.wholesale_price)} c/u</span>` : '';
+    const p = prod(i.id);
     return `<div class="flex gap-3 bg-white p-2.5 rounded-xl shadow-sm">
       <div class="w-20 h-20 rounded-lg overflow-hidden shrink-0 cursor-pointer" onclick="openDetail(${p.id})">${media(p, 'w-full h-full [&>span]:text-3xl')}</div>
       <div class="flex-1 min-w-0 flex flex-col">
         <div class="flex justify-between gap-2"><h4 class="text-sm font-semibold clamp2 leading-snug">${esc(p.name)}</h4>
           <button onclick="removeItem(${p.id})" class="text-gray-400 hover:text-deal-500 -mt-0.5" aria-label="Quitar"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>
-        <p class="text-xs text-gray-500">${money(up)} c/u</p>
-        ${hint ? `<p class="text-[11px]">${hint}</p>` : ''}
+        <p class="text-xs text-gray-500">${money(p.price)} c/u</p>
         <div class="flex items-center justify-between mt-auto pt-1.5">
-          <span class="font-bold text-deal-500">${money(lineTotal(i))}</span>
+          <span class="font-bold text-deal-500">${money(p.price * i.qty)}</span>
           <div class="flex items-center bg-gray-100 rounded-lg">
             <button onclick="changeQty(${p.id},-1)" class="w-8 h-8 flex items-center justify-center"><i data-lucide="minus" class="w-3.5 h-3.5"></i></button>
             <span class="w-7 text-center text-sm font-semibold">${i.qty}</span>
@@ -529,12 +508,9 @@ function renderCart() {
 function sendWhatsApp() {
   if (!cart.length) return;
   const name = $('custName').value.trim();
-  let m = "¡Hola! Quisiera hacer el siguiente pedido:\n\n";
-  cart.forEach(i => {
-    const p = prod(i.id), up = unitPrice(p, i.qty);
-    m += `• ${i.qty}x ${p.name} (${money(up)} c/u${isWs(p, i.qty) ? ', por mayor' : ''}) - ${money(lineTotal(i))}\n`;
-  });
-  m += `\n*Total del pedido: ${money(cartTotal())}*`;
+  let m = "¡Hola! Quisiera consultar por el siguiente pedido:\n\n";
+  cart.forEach(i => { const p = prod(i.id); m += `• ${i.qty}x ${p.name} - ${money(p.price * i.qty)}\n`; });
+  m += `\n*Total: ${money(cartTotal())}*`;
   if (name) m += `\n\nNombre: ${name}`;
   m += `\n\nQuedo a la espera de la confirmación. ¡Gracias!`;
   window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(m)}`, '_blank');
