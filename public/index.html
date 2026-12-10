@@ -47,6 +47,12 @@
           class="w-full h-10 pl-4 pr-12 rounded-full bg-gray-100 border-2 border-transparent text-sm focus:outline-none focus:bg-white focus:border-brand-500" />
         <span class="absolute right-1 top-1 h-8 w-10 bg-brand-500 rounded-full flex items-center justify-center pointer-events-none"><i data-lucide="search" class="w-4 h-4 text-white"></i></span>
       </div>
+      
+      <!-- Ícono de Login (Solo ícono) -->
+      <button onclick="goToAdmin()" class="relative text-gray-800 p-2 hover:bg-gray-100 rounded-lg flex items-center justify-center" title="Acceso Administrativo">
+        <i data-lucide="user-circle" class="w-6 h-6"></i>
+      </button>
+      
       <button onclick="toggleCart()" class="relative text-gray-800 p-2 hover:bg-gray-100 rounded-lg flex items-center gap-1" aria-label="Carrito">
         <i data-lucide="shopping-cart" class="w-6 h-6"></i><span class="hidden md:inline text-sm font-semibold">Carrito</span>
         <span id="cartCountH" class="hidden absolute -top-0.5 left-5 bg-brand-500 text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] items-center justify-center">0</span>
@@ -170,9 +176,6 @@
   <div id="toasts" class="fixed left-1/2 -translate-x-1/2 bottom-24 md:bottom-6 z-[60] flex flex-col gap-2 items-center pointer-events-none"></div>
 
 <script>
-/* ============================================================
-   CONFIGURACIÓN
-   ============================================================ */
 const CONFIG = {
   whatsapp: "50557059240",
   api: "",
@@ -180,7 +183,6 @@ const CONFIG = {
   pageSize: 12
 };
 
-// Iconos específicos para categorías de tecnología
 const CAT_ICONS = {
   'Computadoras de Escritorio':'🖥️',
   'Laptops':'💻',
@@ -190,9 +192,6 @@ const CAT_ICONS = {
   'Almacenamiento':'💾'
 };
 
-/* ============================================================
-   ESTADO
-   ============================================================ */
 const LS = {
   get(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e){ return d; } },
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
@@ -211,7 +210,14 @@ const disc = p => p.old_price && p.old_price > p.price ? Math.round((1 - p.price
 const icons = () => window.lucide && lucide.createIcons();
 const prod = id => products.find(p => p.id === id);
 
-/* Imagen con respaldo */
+const hasWs = p => !!(p.wholesale_price && p.wholesale_min > 1 && p.wholesale_price < p.price);
+const isWs = (p, q) => hasWs(p) && q >= p.wholesale_min;
+const unitPrice = (p, q) => isWs(p, q) ? p.wholesale_price : p.price;
+
+function goToAdmin() {
+  window.location.href = '/admin';
+}
+
 function media(p, cls = '', src) {
   const bg = ['from-orange-100 to-amber-50','from-sky-100 to-indigo-50','from-emerald-100 to-teal-50','from-pink-100 to-rose-50','from-violet-100 to-purple-50'][p.id % 5];
   const url = src || p.image_url;
@@ -219,9 +225,6 @@ function media(p, cls = '', src) {
   return `<div class="relative bg-gradient-to-br ${bg} ${cls} flex items-center justify-center overflow-hidden"><span class="text-5xl select-none">${p.emoji || '📦'}</span>${im}</div>`;
 }
 
-/* ============================================================
-   CARGA
-   ============================================================ */
 async function loadProducts() {
   $('productGrid').innerHTML = Array.from({length:8}).map(() => `
     <div class="bg-white rounded-xl overflow-hidden"><div class="skeleton aspect-square"></div><div class="p-3 space-y-2"><div class="skeleton h-3 rounded"></div><div class="skeleton h-3 w-2/3 rounded"></div><div class="skeleton h-5 w-1/2 rounded"></div></div></div>`).join('');
@@ -237,13 +240,14 @@ async function loadProducts() {
           ...p,
           price: Number(p.price),
           old_price: p.old_price ? Number(p.old_price) : null,
+          wholesale_price: p.wholesale_price ? Number(p.wholesale_price) : null,
+          wholesale_min: p.wholesale_min ? Number(p.wholesale_min) : null,
           stock: Number(p.stock ?? 0),
           category_name: p.category_name || 'General'
         }));
       }
     } catch (e) {
-      console.warn('API no disponible:', e);
-      $('productGrid').innerHTML = `<p class="text-red-500 text-center col-span-full py-10">Error al cargar los productos. Revisa la conexión.</p>`;
+      $('productGrid').innerHTML = `<p class="text-red-500 text-center col-span-full py-10">Error al cargar los productos.</p>`;
       return;
     }
   } else {
@@ -256,9 +260,6 @@ async function loadProducts() {
   renderAll();
 }
 
-/* ============================================================
-   RENDER
-   ============================================================ */
 const categories = () => [...new Set(products.map(p => p.category_name).filter(Boolean))];
 
 function renderAll() {
@@ -313,7 +314,8 @@ function renderFeatured() {
       <div class="relative rounded-lg overflow-hidden">${media(p, 'h-32 md:h-40')}
         ${disc(p) ? `<span class="absolute top-1 left-1 bg-deal-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">-${disc(p)}%</span>` : ''}</div>
       <p class="text-[12px] mt-1.5 clamp2 leading-snug">${esc(p.name)}</p>
-      <p class="font-extrabold text-deal-500">${money(p.price)}</p></div>`).join('');
+      <p class="font-extrabold text-deal-500">${money(p.price)}</p>
+      ${hasWs(p) ? `<p class="text-[11px] text-emerald-600 font-semibold">Mayor: ${money(p.wholesale_price)}</p>` : ''}</div>`).join('');
 }
 
 function getFiltered() {
@@ -356,7 +358,9 @@ function cardHTML(p) {
       <div class="flex items-end justify-between mt-auto pt-2">
         <div class="leading-none">
           <span class="text-lg font-extrabold ${d ? 'text-deal-500' : 'text-gray-900'}">${money(p.price)}</span>
+          <span class="text-[10px] text-gray-400">c/u</span>
           ${d ? `<span class="block text-[11px] text-gray-400 line-through mt-0.5">${money(p.old_price)}</span>` : ''}
+          ${hasWs(p) ? `<span class="block text-[11px] text-emerald-600 font-semibold mt-1">Mayor: ${money(p.wholesale_price)} · desde ${p.wholesale_min}</span>` : ''}
         </div>
         <button onclick="addToCart(${p.id})" ${out ? 'disabled' : ''} aria-label="Agregar al carrito"
           class="w-9 h-9 rounded-full flex items-center justify-center transition ${out ? 'bg-gray-100 text-gray-300' : 'bg-brand-500 hover:bg-brand-600 text-white active:scale-90'}">
@@ -366,9 +370,6 @@ function cardHTML(p) {
   </div>`;
 }
 
-/* ============================================================
-   NAVEGACIÓN
-   ============================================================ */
 function setCategory(c) { F.cat = c; F.offerOnly = false; visible = CONFIG.pageSize; closeAll(); renderList(); window.scrollTo({ top:0, behavior:'smooth' }); }
 function goHome() { F = { ...F, cat:'Todos', q:'', offerOnly:false }; $('searchInput').value = ''; visible = CONFIG.pageSize; closeAll(); renderList(); window.scrollTo({ top:0, behavior:'smooth' }); }
 function showOffers() { F.offerOnly = true; F.cat = 'Todos'; renderList(); window.scrollTo({ top:0, behavior:'smooth' }); }
@@ -377,9 +378,6 @@ function showMore() { visible += CONFIG.pageSize; renderList(); }
 $('sortSel').addEventListener('change', e => { F.sort = e.target.value; renderList(); });
 let st; $('searchInput').addEventListener('input', e => { clearTimeout(st); const v = e.target.value; st = setTimeout(() => { F.q = v; visible = CONFIG.pageSize; renderList(); }, 180); });
 
-/* ============================================================
-   PANELES
-   ============================================================ */
 function showOverlay() { const o = $('overlay'); o.classList.remove('hidden'); requestAnimationFrame(() => o.classList.remove('opacity-0')); document.body.style.overflow = 'hidden'; }
 function closeAll() {
   $('catSheet').classList.add('translate-y-full');
@@ -393,7 +391,6 @@ function toggleCats() { closeAll(); openPanel = 'cats'; $('catSheet').classList.
 function toggleCart() { if (openPanel === 'cart') return closeAll(); closeAll(); openPanel = 'cart'; renderCart(); $('cartSidebar').classList.remove('translate-x-full'); showOverlay(); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
 
-/* ---------- Detalle ---------- */
 function openDetail(id) {
   detailId = id; detailImg = 0; detailQty = 1;
   closeAll(); openPanel = 'detail'; renderDetail();
@@ -402,7 +399,7 @@ function openDetail(id) {
 }
 function renderDetail() {
   const p = prod(detailId); if (!p) return;
-  const out = p.stock <= 0, d = disc(p);
+  const out = p.stock <= 0, d = disc(p), ws = hasWs(p), wsNow = isWs(p, detailQty);
   const gallery = (p.images && p.images.length ? p.images : [p.image_url]).filter(Boolean);
   const related = products.filter(x => x.category_name === p.category_name && x.id !== p.id).slice(0, 6);
   $('detailBody').innerHTML = `
@@ -417,8 +414,16 @@ function renderDetail() {
         <h2 class="text-lg md:text-xl font-bold leading-snug mt-0.5 pr-8">${esc(p.name)}</h2>
         <div class="mt-3 bg-gradient-to-r from-red-50 to-orange-50 rounded-xl p-3 flex items-end gap-2">
           <span class="text-3xl font-black ${d ? 'text-deal-500' : 'text-gray-900'}">${money(p.price)}</span>
+          <span class="text-xs text-gray-500 mb-1.5">por unidad</span>
           ${d ? `<span class="text-sm text-gray-400 line-through mb-1">${money(p.old_price)}</span><span class="ml-auto bg-deal-500 text-white text-xs font-bold px-2 py-1 rounded">-${d}%</span>` : ''}
         </div>
+        ${ws ? `<div class="mt-2 rounded-xl border p-3 ${wsNow ? 'border-emerald-400 bg-emerald-50' : 'border-emerald-200 bg-white'}">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-semibold text-emerald-700">Por mayor (desde ${p.wholesale_min} unidades)</span>
+            <span class="text-lg font-black text-emerald-700">${money(p.wholesale_price)} <span class="text-xs font-normal">c/u</span></span>
+          </div>
+          <p class="text-xs text-gray-500 mt-1">${wsNow ? '✓ Estás aplicando el precio por mayor' : `Agrega ${p.wholesale_min - detailQty} más para pagar ${money(p.wholesale_price)} cada uno`}</p>
+        </div>` : ''}
         <div class="mt-4 flex items-center gap-4 flex-wrap">
           <span class="text-sm font-semibold">Cantidad</span>
           <div class="flex items-center border rounded-lg">
@@ -428,7 +433,7 @@ function renderDetail() {
           </div>
           <span class="text-xs ${out || p.stock <= 5 ? 'text-deal-500' : 'text-green-600'}">${out ? 'Sin inventario' : p.stock <= 5 ? `¡Solo quedan ${p.stock}!` : `${p.stock} disponibles`}</span>
         </div>
-        <p class="mt-3 text-sm">Subtotal: <span class="font-extrabold text-deal-500">${money(p.price * detailQty)}</span></p>
+        <p class="mt-3 text-sm">Subtotal: <span class="font-extrabold text-deal-500">${money(unitPrice(p, detailQty) * detailQty)}</span></p>
         <div class="mt-4"><h3 class="font-semibold text-sm mb-1">Especificaciones</h3><p class="text-sm text-gray-600 leading-relaxed whitespace-pre-line">${esc(p.description || 'Sin especificaciones')}</p></div>
       </div>
     </div>
@@ -444,16 +449,16 @@ function renderDetail() {
 function dQty(c) { const p = prod(detailId), n = detailQty + c; if (n < 1) return; if (n > p.stock) return toast('No hay más stock disponible'); detailQty = n; renderDetail(); }
 function buyNow(id) { addToCart(id, detailQty, true); closeAll(); setTimeout(toggleCart, 60); }
 
-/* ============================================================
-   CARRITO
-   ============================================================ */
 function addToCart(id, qty = 1, silent = false) {
   const p = prod(id); if (!p || p.stock <= 0) return;
   const ex = cart.find(i => i.id === id), have = ex ? ex.qty : 0;
   if (have + qty > p.stock) return toast('No hay más stock disponible');
   if (ex) ex.qty += qty; else cart.push({ id, qty });
   saveCart();
-  if (!silent) toast(`✓ ${p.name} agregado`);
+  if (!silent) {
+    const q = ex ? ex.qty : qty;
+    toast(isWs(p, q) ? `✓ ${p.name} agregado (precio por mayor)` : `✓ ${p.name} agregado`);
+  }
   document.querySelectorAll('#cartCountH,#cartCountM').forEach(el => { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); });
 }
 function changeQty(id, c) {
@@ -466,7 +471,8 @@ function changeQty(id, c) {
 function removeItem(id) { cart = cart.filter(i => i.id !== id); saveCart(); }
 function clearCart() { cart = []; saveCart(); }
 function saveCart() { LS.set('cart_v3', cart); updateBadges(); renderCart(); }
-const cartTotal = () => cart.reduce((a, i) => a + prod(i.id).price * i.qty, 0);
+const lineTotal = i => { const p = prod(i.id); return unitPrice(p, i.qty) * i.qty; };
+const cartTotal = () => cart.reduce((a, i) => a + lineTotal(i), 0);
 
 function updateBadges() {
   const n = cart.reduce((a, i) => a + i.qty, 0);
@@ -486,15 +492,19 @@ function renderCart() {
     icons(); return;
   }
   $('cartItems').innerHTML = cart.map(i => {
-    const p = prod(i.id);
+    const p = prod(i.id), wsNow = isWs(p, i.qty), up = unitPrice(p, i.qty);
+    const hint = wsNow
+      ? `<span class="text-emerald-600 font-semibold">Precio por mayor aplicado</span>`
+      : hasWs(p) ? `<span class="text-emerald-600">Lleva ${p.wholesale_min} y paga ${money(p.wholesale_price)} c/u</span>` : '';
     return `<div class="flex gap-3 bg-white p-2.5 rounded-xl shadow-sm">
       <div class="w-20 h-20 rounded-lg overflow-hidden shrink-0 cursor-pointer" onclick="openDetail(${p.id})">${media(p, 'w-full h-full [&>span]:text-3xl')}</div>
       <div class="flex-1 min-w-0 flex flex-col">
         <div class="flex justify-between gap-2"><h4 class="text-sm font-semibold clamp2 leading-snug">${esc(p.name)}</h4>
           <button onclick="removeItem(${p.id})" class="text-gray-400 hover:text-deal-500 -mt-0.5" aria-label="Quitar"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>
-        <p class="text-xs text-gray-500">${money(p.price)} c/u</p>
+        <p class="text-xs text-gray-500">${money(up)} c/u</p>
+        ${hint ? `<p class="text-[11px]">${hint}</p>` : ''}
         <div class="flex items-center justify-between mt-auto pt-1.5">
-          <span class="font-bold text-deal-500">${money(p.price * i.qty)}</span>
+          <span class="font-bold text-deal-500">${money(lineTotal(i))}</span>
           <div class="flex items-center bg-gray-100 rounded-lg">
             <button onclick="changeQty(${p.id},-1)" class="w-8 h-8 flex items-center justify-center"><i data-lucide="minus" class="w-3.5 h-3.5"></i></button>
             <span class="w-7 text-center text-sm font-semibold">${i.qty}</span>
@@ -508,9 +518,12 @@ function renderCart() {
 function sendWhatsApp() {
   if (!cart.length) return;
   const name = $('custName').value.trim();
-  let m = "¡Hola! Quisiera consultar por el siguiente pedido:\n\n";
-  cart.forEach(i => { const p = prod(i.id); m += `• ${i.qty}x ${p.name} - ${money(p.price * i.qty)}\n`; });
-  m += `\n*Total: ${money(cartTotal())}*`;
+  let m = "¡Hola! Quisiera hacer el siguiente pedido:\n\n";
+  cart.forEach(i => {
+    const p = prod(i.id), up = unitPrice(p, i.qty);
+    m += `• ${i.qty}x ${p.name} (${money(up)} c/u${isWs(p, i.qty) ? ', por mayor' : ''}) - ${money(lineTotal(i))}\n`;
+  });
+  m += `\n*Total del pedido: ${money(cartTotal())}*`;
   if (name) m += `\n\nNombre: ${name}`;
   m += `\n\nQuedo a la espera de la confirmación. ¡Gracias!`;
   window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(m)}`, '_blank');

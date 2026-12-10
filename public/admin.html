@@ -4,8 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex" />
-  <title>Administrar catálogo</title>
+  <title>Administrar catálogo - TechStore</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
   <script>
     tailwind.config = { theme: { extend: { colors: { brand: { 50:'#fff3ea', 500:'#ff6a00', 600:'#e85d00' } } } } }
   </script>
@@ -14,12 +15,24 @@
 
   <!-- LOGIN -->
   <section id="loginView" class="hidden min-h-screen flex items-center justify-center px-4">
-    <form onsubmit="login(event)" class="bg-white rounded-2xl shadow p-6 w-full max-w-sm space-y-4">
-      <h1 class="text-xl font-black">Administrar catálogo<span class="text-brand-500">.</span></h1>
-      <input id="pwd" type="password" placeholder="Contraseña" autocomplete="current-password"
-        class="w-full h-11 px-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500" />
-      <p id="loginErr" class="text-sm text-red-500 hidden"></p>
-      <button class="w-full h-11 rounded-lg bg-brand-500 hover:bg-brand-600 text-white font-bold">Entrar</button>
+    <form onsubmit="login(event)" class="bg-white rounded-2xl shadow-lg p-6 w-full max-w-sm space-y-4">
+      <h1 class="text-xl font-black text-center mb-4">Acceso Administrativo</h1>
+      
+      <div>
+        <label class="block text-xs font-semibold text-gray-600 mb-1">Usuario</label>
+        <input id="user" type="text" placeholder="Tu usuario" autocomplete="username" required
+          class="w-full h-11 px-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500" />
+      </div>
+      
+      <div>
+        <label class="block text-xs font-semibold text-gray-600 mb-1">Contraseña</label>
+        <input id="pwd" type="password" placeholder="••••••••" autocomplete="current-password" required
+          class="w-full h-11 px-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500" />
+      </div>
+
+      <p id="loginErr" class="text-sm text-red-500 hidden text-center"></p>
+      
+      <button class="w-full h-11 rounded-lg bg-brand-500 hover:bg-brand-600 text-white font-bold transition-colors">Entrar</button>
     </form>
   </section>
 
@@ -28,8 +41,19 @@
     <header class="bg-white shadow-sm sticky top-0 z-20">
       <div class="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
         <h1 class="font-black text-lg flex-1">Productos<span class="text-brand-500">.</span></h1>
-        <a href="/" class="text-sm text-gray-600 hover:text-brand-500">Ver catálogo</a>
-        <button onclick="logout()" class="text-sm text-gray-600 hover:text-red-500">Salir</button>
+        
+        <a href="/" onclick="logout()" class="text-sm text-gray-600 hover:text-brand-500 flex items-center gap-1">
+          <i data-lucide="external-link" class="w-4 h-4"></i> Ver catálogo
+        </a>
+        
+        <div class="flex items-center gap-3 pl-3 border-l border-gray-200">
+          <div class="w-8 h-8 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center" title="Sesión activa">
+            <i data-lucide="user" class="w-4 h-4"></i>
+          </div>
+          <button onclick="logout()" class="text-sm text-gray-500 hover:text-red-500 flex items-center gap-1" title="Cerrar sesión">
+            <i data-lucide="log-out" class="w-4 h-4"></i> <span class="hidden sm:inline">Salir</span>
+          </button>
+        </div>
       </div>
     </header>
 
@@ -44,7 +68,7 @@
     </main>
   </section>
 
-  <!-- FORMULARIO -->
+  <!-- MODAL FORMULARIO -->
   <div id="modal" class="hidden fixed inset-0 z-40 bg-black/50 flex items-end md:items-center justify-center">
     <form onsubmit="save(event)" class="bg-white w-full md:max-w-xl max-h-[94vh] overflow-y-auto rounded-t-2xl md:rounded-2xl">
       <div class="sticky top-0 bg-white border-b px-4 py-3 flex items-center justify-between">
@@ -53,7 +77,6 @@
       </div>
 
       <div class="p-4 space-y-4">
-        <!-- Imagen -->
         <div>
           <label class="block text-sm font-semibold mb-1">Imagen</label>
           <div class="flex items-center gap-3">
@@ -72,25 +95,24 @@
 
         <div>
           <label class="block text-sm font-semibold mb-1">Categoría</label>
-          <input id="f_cat" list="catList" placeholder="Elige una o escribe una nueva" class="w-full h-11 px-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          <input id="f_cat" list="catList" placeholder="Elige o crea una" class="w-full h-11 px-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500" />
           <datalist id="catList"></datalist>
         </div>
 
         <div>
-          <label class="block text-sm font-semibold mb-1">Descripción</label>
+          <label class="block text-sm font-semibold mb-1">Especificaciones / Descripción</label>
           <textarea id="f_desc" rows="3" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
         </div>
 
-        <!-- Precios -->
         <div class="rounded-xl border p-3 space-y-3">
           <p class="text-sm font-bold">Precio por unidad</p>
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-semibold mb-1">Precio por unidad *</label>
+              <label class="block text-xs font-semibold mb-1">Precio *</label>
               <input id="f_price" type="number" step="0.01" min="0.01" required class="w-full h-11 px-3 border rounded-lg" />
             </div>
             <div>
-              <label class="block text-xs font-semibold mb-1">Precio anterior (oferta)</label>
+              <label class="block text-xs font-semibold mb-1">Precio anterior</label>
               <input id="f_old" type="number" step="0.01" min="0" placeholder="Opcional" class="w-full h-11 px-3 border rounded-lg" />
             </div>
           </div>
@@ -100,15 +122,14 @@
           <p class="text-sm font-bold text-emerald-700">Precio por mayor <span class="font-normal text-xs">(opcional)</span></p>
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-semibold mb-1">Precio por mayor (c/u)</label>
+              <label class="block text-xs font-semibold mb-1">Precio (c/u)</label>
               <input id="f_ws" type="number" step="0.01" min="0" placeholder="Ej. 10.00" class="w-full h-11 px-3 border rounded-lg bg-white" />
             </div>
             <div>
-              <label class="block text-xs font-semibold mb-1">Desde cuántas unidades</label>
+              <label class="block text-xs font-semibold mb-1">Mínimo de unidades</label>
               <input id="f_wsmin" type="number" step="1" min="2" placeholder="Ej. 12" class="w-full h-11 px-3 border rounded-lg bg-white" />
             </div>
           </div>
-          <p class="text-xs text-gray-500">El cliente paga este precio por cada unidad cuando lleva esa cantidad o más.</p>
         </div>
 
         <div class="grid grid-cols-2 gap-3 items-end">
@@ -118,7 +139,7 @@
           </div>
           <div class="space-y-2 pb-1">
             <label class="flex items-center gap-2 text-sm"><input id="f_feat" type="checkbox" class="w-4 h-4" /> Destacado</label>
-            <label class="flex items-center gap-2 text-sm"><input id="f_active" type="checkbox" checked class="w-4 h-4" /> Visible en el catálogo</label>
+            <label class="flex items-center gap-2 text-sm"><input id="f_active" type="checkbox" checked class="w-4 h-4" /> Visible</label>
           </div>
         </div>
 
@@ -159,12 +180,23 @@ async function api(path, opts = {}) {
   return j;
 }
 
-/* ---------- Sesión ---------- */
+async function verifySession() {
+  if (!token) return false;
+  try {
+    const r = await fetch('/api/admin/verify', { headers: { 'x-admin-token': token } });
+    return r.ok;
+  } catch { return false; }
+}
+
 async function login(e) {
   e.preventDefault();
   $('loginErr').classList.add('hidden');
+  const user = $('user').value.trim();
+  const pwd = $('pwd').value;
+  if (!user || !pwd) return;
+  
   try {
-    const j = await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ password: $('pwd').value }) });
+    const j = await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ username: user, password: pwd }) });
     token = j.token; localStorage.setItem('adm_token', token);
     $('pwd').value = '';
     start();
@@ -172,19 +204,24 @@ async function login(e) {
     $('loginErr').textContent = err.message; $('loginErr').classList.remove('hidden');
   }
 }
+
 function logout() {
   token = ''; localStorage.removeItem('adm_token');
   $('appView').classList.add('hidden'); $('loginView').classList.remove('hidden');
+  fetch('/api/admin/logout', { method: 'POST' }).catch(()=>{});
 }
+
 async function start() {
   if (!token) return logout();
+  const isValid = await verifySession();
+  if (!isValid) { token = ''; localStorage.removeItem('adm_token'); return logout(); }
   try {
     await load();
     $('loginView').classList.add('hidden'); $('appView').classList.remove('hidden');
+    if (window.lucide) lucide.createIcons();
   } catch (err) { if (token) toast(err.message); }
 }
 
-/* ---------- Datos ---------- */
 async function load() {
   [products, categories] = await Promise.all([api('/api/admin/products'), api('/api/admin/categories')]);
   $('catList').innerHTML = categories.map(c => `<option value="${esc(c.name)}">`).join('');
@@ -214,10 +251,9 @@ function renderList() {
         <button onclick="openForm(${p.id})" class="text-xs px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 font-semibold">Editar</button>
         <button onclick="del(${p.id})" class="text-xs px-3 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 font-semibold">Borrar</button>
       </div>
-    </div>`).join('') : '<p class="text-gray-500 text-sm col-span-full text-center py-10">Aún no hay productos. Agrega el primero.</p>';
+    </div>`).join('') : '<p class="text-gray-500 text-sm col-span-full text-center py-10">Aún no hay productos.</p>';
 }
 
-/* ---------- Formulario ---------- */
 function setPreview(url) {
   currentImg = url;
   $('preview').innerHTML = url ? `<img src="${esc(url)}" class="w-full h-full object-cover">` : '📦';
@@ -242,6 +278,7 @@ function openForm(id) {
   setPreview(p?.image_url || null);
   $('modal').classList.remove('hidden'); document.body.style.overflow = 'hidden';
 }
+
 function closeForm() { $('modal').classList.add('hidden'); document.body.style.overflow = ''; }
 
 function resizeImage(file, max = 900) {
@@ -258,11 +295,13 @@ function resizeImage(file, max = 900) {
     img.src = url;
   });
 }
+
 async function pickImage(e) {
   const f = e.target.files[0]; if (!f) return;
   try { newImage = await resizeImage(f); removeImg = false; setPreview(newImage); }
   catch (err) { toast(err.message); }
 }
+
 function removeImage() { newImage = null; removeImg = true; $('file').value = ''; setPreview(null); }
 
 async function save(e) {

@@ -8,34 +8,22 @@ const pool = require('./src/db');
 const app = express();
 const PORT = process.env.PORT || 3000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+const ADMIN_USER = process.env.ADMIN_USER || 'admin';
 
 app.use(cors());
 app.use(express.json({ limit: '8mb' }));
-
-// Imágenes antiguas en disco (si todavía las usas)
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
-// Frontend
 app.use(express.static(path.join(__dirname, 'public')));
 
 /* ============================================================
-   ESQUEMA (se crea / actualiza solo al arrancar)
+   ESQUEMA
    ============================================================ */
 async function ensureSchema() {
-  await pool.query(`CREATE TABLE IF NOT EXISTS categories (
-    id SERIAL PRIMARY KEY,
-    name VARCHAR(100) NOT NULL
-  )`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS categories (id SERIAL PRIMARY KEY, name VARCHAR(100) NOT NULL)`);
   await pool.query(`CREATE TABLE IF NOT EXISTS products (
-    id SERIAL PRIMARY KEY,
-    name VARCHAR(200) NOT NULL,
-    description TEXT,
-    price NUMERIC(10,2) NOT NULL DEFAULT 0,
-    image_url TEXT,
-    category_id INTEGER REFERENCES categories(id),
-    is_active BOOLEAN DEFAULT true,
-    stock INTEGER DEFAULT 0,
-    created_at TIMESTAMP DEFAULT NOW(),
-    updated_at TIMESTAMP DEFAULT NOW()
+    id SERIAL PRIMARY KEY, name VARCHAR(200) NOT NULL, description TEXT, price NUMERIC(10,2) NOT NULL DEFAULT 0,
+    image_url TEXT, category_id INTEGER REFERENCES categories(id), is_active BOOLEAN DEFAULT true, stock INTEGER DEFAULT 0,
+    created_at TIMESTAMP DEFAULT NOW(), updated_at TIMESTAMP DEFAULT NOW()
   )`);
   const alters = [
     'ALTER TABLE products ADD COLUMN IF NOT EXISTS old_price NUMERIC(10,2)',
@@ -43,11 +31,7 @@ async function ensureSchema() {
     'ALTER TABLE products ADD COLUMN IF NOT EXISTS wholesale_min INTEGER',
     'ALTER TABLE products ADD COLUMN IF NOT EXISTS featured BOOLEAN DEFAULT false',
     'ALTER TABLE products ADD COLUMN IF NOT EXISTS image_data BYTEA',
-    'ALTER TABLE products ADD COLUMN IF NOT EXISTS image_mime TEXT',
-    'ALTER TABLE products ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT true',
-    'ALTER TABLE products ADD COLUMN IF NOT EXISTS stock INTEGER DEFAULT 0',
-    'ALTER TABLE products ADD COLUMN IF NOT EXISTS created_at TIMESTAMP DEFAULT NOW()',
-    'ALTER TABLE products ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT NOW()'
+    'ALTER TABLE products ADD COLUMN IF NOT EXISTS image_mime TEXT'
   ];
   for (const q of alters) await pool.query(q);
 }
@@ -55,16 +39,8 @@ async function ensureSchema() {
 /* ============================================================
    HELPERS
    ============================================================ */
-const IMG_URL_SQL = `CASE WHEN p.image_data IS NOT NULL
-  THEN '/api/products/' || p.id || '/image?v=' || FLOOR(EXTRACT(EPOCH FROM COALESCE(p.updated_at, p.created_at)))::bigint
-  ELSE p.image_url END`;
-
-const SELECT_FIELDS = `
-  p.id, p.name, p.description, p.price, p.old_price,
-  p.wholesale_price, p.wholesale_min,
-  ${IMG_URL_SQL} AS image_url,
-  p.category_id, c.name AS category_name,
-  p.is_active, p.featured, p.stock, p.created_at, p.updated_at`;
+const IMG_URL_SQL = `CASE WHEN p.image_data IS NOT NULL THEN '/api/products/' || p.id || '/image?v=' || FLOOR(EXTRACT(EPOCH FROM COALESCE(p.updated_at, p.created_at)))::bigint ELSE p.image_url END`;
+const SELECT_FIELDS = `p.id, p.name, p.description, p.price, p.old_price, p.wholesale_price, p.wholesale_min, ${IMG_URL_SQL} AS image_url, p.category_id, c.name AS category_name, p.is_active, p.featured, p.stock, p.created_at, p.updated_at`;
 
 async function resolveCategory(name) {
   name = String(name || '').trim().slice(0, 100);
@@ -78,7 +54,7 @@ async function resolveCategory(name) {
 function parseImage(dataUrl) {
   if (!dataUrl) return null;
   const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
-  if (!m) throw new Error('Formato de imagen no válido (usa JPG, PNG o WebP)');
+  if (!m) throw new Error('Formato de imagen no válido');
   const buf = Buffer.from(m[2], 'base64');
   if (buf.length > 3 * 1024 * 1024) throw new Error('La imagen es muy grande (máximo 3 MB)');
   return { mime: m[1], buf };
@@ -87,48 +63,38 @@ function parseImage(dataUrl) {
 function cleanBody(b) {
   const name = String(b.name || '').trim();
   if (!name) return { error: 'El nombre es obligatorio' };
-  if (name.length > 200) return { error: 'El nombre es muy largo' };
-
   const price = Number(b.price);
-  if (!isFinite(price) || price <= 0) return { error: 'El precio por unidad debe ser mayor a 0' };
-
+  if (!isFinite(price) || price <= 0) return { error: 'El precio debe ser mayor a 0' };
+  
   let old_price = null;
   if (b.old_price !== '' && b.old_price != null) {
     old_price = Number(b.old_price);
-    if (!isFinite(old_price) || old_price <= 0) return { error: 'El precio anterior no es válido' };
+    if (!isFinite(old_price) || old_price <= 0) return { error: 'Precio anterior inválido' };
   }
-
+  
   let wholesale_price = null, wholesale_min = null;
   if (b.wholesale_price !== '' && b.wholesale_price != null) {
     wholesale_price = Number(b.wholesale_price);
     wholesale_min = parseInt(b.wholesale_min, 10);
-    if (!isFinite(wholesale_price) || wholesale_price <= 0) return { error: 'El precio por mayor no es válido' };
-    if (wholesale_price >= price) return { error: 'El precio por mayor debe ser menor al precio por unidad' };
-    if (!Number.isInteger(wholesale_min) || wholesale_min < 2) return { error: 'La cantidad mínima por mayor debe ser 2 o más' };
+    if (!isFinite(wholesale_price) || wholesale_price <= 0) return { error: 'Precio por mayor inválido' };
+    if (wholesale_price >= price) return { error: 'El precio por mayor debe ser menor al unitario' };
+    if (!Number.isInteger(wholesale_min) || wholesale_min < 2) return { error: 'Mínimo de mayoreo debe ser 2+' };
   }
-
+  
   const stock = parseInt(b.stock, 10);
-  if (!Number.isInteger(stock) || stock < 0) return { error: 'El stock no es válido' };
-
-  return {
-    v: {
-      name,
-      description: String(b.description || '').trim() || null,
-      price, old_price, wholesale_price, wholesale_min, stock,
-      featured: !!b.featured,
-      is_active: b.is_active !== false
-    }
-  };
+  if (!Number.isInteger(stock) || stock < 0) return { error: 'Stock inválido' };
+  
+  return { v: { name, description: String(b.description || '').trim() || null, price, old_price, wholesale_price, wholesale_min, stock, featured: !!b.featured, is_active: b.is_active !== false } };
 }
 
 /* ============================================================
-   AUTENTICACIÓN ADMIN (contraseña en variable ADMIN_PASSWORD)
+   AUTENTICACIÓN ADMIN
    ============================================================ */
 const sha = s => crypto.createHash('sha256').update(String(s)).digest();
-const adminToken = () => crypto.createHmac('sha256', ADMIN_PASSWORD).update('catalogo-admin-v1').digest('hex');
+const adminToken = () => crypto.createHmac('sha256', ADMIN_PASSWORD + '|' + ADMIN_USER).update('catalogo-admin-v2').digest('hex');
 
 function requireAdmin(req, res, next) {
-  if (!ADMIN_PASSWORD) return res.status(503).json({ error: 'Falta configurar ADMIN_PASSWORD en el servidor' });
+  if (!ADMIN_PASSWORD) return res.status(503).json({ error: 'Admin desactivado' });
   const t = String(req.headers['x-admin-token'] || '');
   const ok = t.length === adminToken().length && crypto.timingSafeEqual(Buffer.from(t), Buffer.from(adminToken()));
   if (!ok) return res.status(401).json({ error: 'No autorizado' });
@@ -136,11 +102,20 @@ function requireAdmin(req, res, next) {
 }
 
 app.post('/api/admin/login', (req, res) => {
-  if (!ADMIN_PASSWORD) return res.status(503).json({ error: 'Falta configurar ADMIN_PASSWORD en el servidor' });
-  const ok = crypto.timingSafeEqual(sha(req.body && req.body.password), sha(ADMIN_PASSWORD));
-  if (!ok) return res.status(401).json({ error: 'Contraseña incorrecta' });
+  if (!ADMIN_PASSWORD) return res.status(503).json({ error: 'Admin desactivado' });
+  const { username, password } = req.body || {};
+  
+  const userOk = username && crypto.timingSafeEqual(sha(username.toLowerCase()), sha(ADMIN_USER.toLowerCase()));
+  const passOk = password && crypto.timingSafeEqual(sha(password), sha(ADMIN_PASSWORD));
+  
+  if (!userOk || !passOk) {
+    return res.status(401).json({ error: 'Usuario o contraseña incorrectos' });
+  }
   res.json({ token: adminToken() });
 });
+
+app.get('/api/admin/verify', requireAdmin, (req, res) => res.json({ ok: true }));
+app.post('/api/admin/logout', (req, res) => res.json({ ok: true }));
 
 /* ============================================================
    API PÚBLICA
@@ -148,24 +123,17 @@ app.post('/api/admin/login', (req, res) => {
 app.get('/api/products', async (req, res) => {
   const { search } = req.query;
   const params = [];
-  let query = `
-    SELECT ${SELECT_FIELDS}
-    FROM products p
-    LEFT JOIN categories c ON c.id = p.category_id
-    WHERE p.is_active = true`;
-
+  let query = `SELECT ${SELECT_FIELDS} FROM products p LEFT JOIN categories c ON c.id = p.category_id WHERE p.is_active = true`;
   if (search && search.trim() !== '') {
     params.push(`%${search.trim()}%`);
     query += ` AND (p.name ILIKE $1 OR p.description ILIKE $1)`;
   }
   query += ' ORDER BY p.created_at DESC';
-
   try {
     const { rows } = await pool.query(query, params);
     res.json(rows);
   } catch (err) {
-    console.error('Error al obtener productos:', err.message);
-    res.status(500).json({ error: 'Error interno del servidor' });
+    res.status(500).json({ error: 'Error interno' });
   }
 });
 
@@ -179,35 +147,25 @@ app.get('/api/products/:id/image', async (req, res) => {
     res.set('Cache-Control', 'public, max-age=31536000, immutable');
     res.send(rows[0].image_data);
   } catch (err) {
-    console.error('Error al servir imagen:', err.message);
     res.status(500).end();
   }
 });
 
 /* ============================================================
-   API ADMIN
+   API ADMIN (CRUD)
    ============================================================ */
 app.get('/api/admin/products', requireAdmin, async (req, res) => {
   try {
-    const { rows } = await pool.query(`
-      SELECT ${SELECT_FIELDS}
-      FROM products p
-      LEFT JOIN categories c ON c.id = p.category_id
-      ORDER BY p.created_at DESC`);
+    const { rows } = await pool.query(`SELECT ${SELECT_FIELDS} FROM products p LEFT JOIN categories c ON c.id = p.category_id ORDER BY p.created_at DESC`);
     res.json(rows);
-  } catch (err) {
-    console.error('Error admin listar:', err.message);
-    res.status(500).json({ error: 'Error interno del servidor' });
-  }
+  } catch (err) { res.status(500).json({ error: 'Error interno' }); }
 });
 
 app.get('/api/admin/categories', requireAdmin, async (req, res) => {
   try {
     const { rows } = await pool.query('SELECT id, name FROM categories ORDER BY name');
     res.json(rows);
-  } catch (err) {
-    res.status(500).json({ error: 'Error interno del servidor' });
-  }
+  } catch (err) { res.status(500).json({ error: 'Error interno' }); }
 });
 
 app.post('/api/admin/products', requireAdmin, async (req, res) => {
@@ -218,18 +176,13 @@ app.post('/api/admin/products', requireAdmin, async (req, res) => {
     const category_id = await resolveCategory(req.body.category_name);
 
     const { rows } = await pool.query(
-      `INSERT INTO products
-        (name, description, price, old_price, wholesale_price, wholesale_min, stock,
-         featured, is_active, category_id, image_data, image_mime, created_at, updated_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12, NOW(), NOW())
-       RETURNING id`,
-      [v.name, v.description, v.price, v.old_price, v.wholesale_price, v.wholesale_min, v.stock,
-       v.featured, v.is_active, category_id, img ? img.buf : null, img ? img.mime : null]
+      `INSERT INTO products (name, description, price, old_price, wholesale_price, wholesale_min, stock, featured, is_active, category_id, image_data, image_mime, created_at, updated_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12, NOW(), NOW()) RETURNING id`,
+      [v.name, v.description, v.price, v.old_price, v.wholesale_price, v.wholesale_min, v.stock, v.featured, v.is_active, category_id, img ? img.buf : null, img ? img.mime : null]
     );
     res.status(201).json({ id: rows[0].id });
   } catch (err) {
-    console.error('Error admin crear:', err.message);
-    res.status(400).json({ error: err.message || 'No se pudo crear el producto' });
+    res.status(400).json({ error: err.message || 'No se pudo crear' });
   }
 });
 
@@ -242,11 +195,9 @@ app.put('/api/admin/products/:id', requireAdmin, async (req, res) => {
     const img = parseImage(req.body.image_data);
     const category_id = await resolveCategory(req.body.category_name);
 
-    const vals = [v.name, v.description, v.price, v.old_price, v.wholesale_price, v.wholesale_min,
-                  v.stock, v.featured, v.is_active, category_id];
-    const sets = ['name=$1', 'description=$2', 'price=$3', 'old_price=$4', 'wholesale_price=$5',
-                  'wholesale_min=$6', 'stock=$7', 'featured=$8', 'is_active=$9', 'category_id=$10',
-                  'updated_at=NOW()'];
+    const vals = [v.name, v.description, v.price, v.old_price, v.wholesale_price, v.wholesale_min, v.stock, v.featured, v.is_active, category_id];
+    const sets = ['name=$1', 'description=$2', 'price=$3', 'old_price=$4', 'wholesale_price=$5', 'wholesale_min=$6', 'stock=$7', 'featured=$8', 'is_active=$9', 'category_id=$10', 'updated_at=NOW()'];
+    
     if (img) {
       vals.push(img.buf); sets.push(`image_data=$${vals.length}`);
       vals.push(img.mime); sets.push(`image_mime=$${vals.length}`);
@@ -258,8 +209,7 @@ app.put('/api/admin/products/:id', requireAdmin, async (req, res) => {
     if (!r.rowCount) return res.status(404).json({ error: 'Producto no encontrado' });
     res.json({ ok: true });
   } catch (err) {
-    console.error('Error admin editar:', err.message);
-    res.status(400).json({ error: err.message || 'No se pudo guardar el producto' });
+    res.status(400).json({ error: err.message || 'No se pudo guardar' });
   }
 });
 
@@ -270,39 +220,23 @@ app.delete('/api/admin/products/:id', requireAdmin, async (req, res) => {
     await pool.query('DELETE FROM products WHERE id = $1', [id]);
     res.json({ ok: true });
   } catch (err) {
-    console.error('Error admin borrar:', err.message);
-    res.status(500).json({ error: 'No se pudo eliminar el producto' });
+    res.status(500).json({ error: 'No se pudo eliminar' });
   }
 });
 
-// Cualquier otra ruta /api desconocida
 app.use('/api', (req, res) => res.status(404).json({ error: 'No encontrado' }));
-
-// Panel de administración
 app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
+app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
-// Comodín para el frontend
-app.get('*', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
-});
-
-// Errores (por ejemplo, imagen demasiado pesada)
 app.use((err, req, res, next) => {
-  if (err && err.type === 'entity.too.large') return res.status(413).json({ error: 'La imagen es demasiado pesada' });
-  console.error(err);
-  res.status(500).json({ error: 'Error interno del servidor' });
+  if (err && err.type === 'entity.too.large') return res.status(413).json({ error: 'Imagen demasiado pesada' });
+  res.status(500).json({ error: 'Error interno' });
 });
 
 (async () => {
-  try {
-    await ensureSchema();
-    console.log('Esquema de base de datos verificado');
-  } catch (err) {
-    console.error('No se pudo verificar el esquema:', err.message);
-  }
+  try { await ensureSchema(); } catch (err) { console.error('Error DB:', err.message); }
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Servidor escuchando en el puerto ${PORT}`);
-    console.log(`Catálogo disponible en http://localhost:${PORT}`);
-    if (!ADMIN_PASSWORD) console.warn('ADMIN_PASSWORD no está definida: el panel /admin está desactivado');
+    console.log(`Servidor en puerto ${PORT}`);
+    if (!ADMIN_PASSWORD) console.warn('ADMIN_PASSWORD no definida');
   });
 })();
