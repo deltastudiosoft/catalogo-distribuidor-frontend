@@ -188,7 +188,8 @@ const LS = {
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
 };
 let products = [];
-let cart = LS.get('cart_v3', []);
+// ✅ SE CAMBIÓ cart_v3 A cart_v4 PARA EVITAR DATOS CORRUPTOS
+let cart = LS.get('cart_v4', []);
 let F = { cat:'Todos', q:'', sort:'rel', offerOnly:false };
 let visible = CONFIG.pageSize;
 let openPanel = null;
@@ -460,7 +461,8 @@ function changeQty(id, c) {
 }
 function removeItem(id) { cart = cart.filter(i => i.id !== id); saveCart(); }
 function clearCart() { cart = []; saveCart(); }
-function saveCart() { LS.set('cart_v3', cart); updateBadges(); renderCart(); }
+// ✅ SE CAMBIÓ cart_v3 A cart_v4 AQUÍ TAMBIÉN
+function saveCart() { LS.set('cart_v4', cart); updateBadges(); renderCart(); }
 const lineTotal = i => { const p = prod(i.id); return unitPrice(p, i.qty) * i.qty; };
 const cartTotal = () => cart.reduce((a, i) => a + lineTotal(i), 0);
 
