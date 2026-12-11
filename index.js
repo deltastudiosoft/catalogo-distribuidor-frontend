@@ -16,7 +16,7 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.use(express.static(path.join(__dirname, 'public')));
 
 /* ============================================================
-   ESQUEMA (Se agrega la tabla settings)
+   ESQUEMA
    ============================================================ */
 async function ensureSchema() {
   await pool.query(`CREATE TABLE IF NOT EXISTS categories (id SERIAL PRIMARY KEY, name VARCHAR(100) NOT NULL UNIQUE)`);
@@ -26,7 +26,6 @@ async function ensureSchema() {
     created_at TIMESTAMP DEFAULT NOW(), updated_at TIMESTAMP DEFAULT NOW()
   )`);
   
-  // NUEVA TABLA PARA EL LOGO Y NOMBRE
   await pool.query(`CREATE TABLE IF NOT EXISTS settings (
     id INTEGER PRIMARY KEY DEFAULT 1,
     store_name VARCHAR(100) DEFAULT 'Distribuidora',
