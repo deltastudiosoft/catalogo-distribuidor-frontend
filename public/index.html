@@ -43,13 +43,11 @@
     <!-- Fila Superior: Logo, Nombre, Admin, Carrito -->
     <div class="max-w-7xl mx-auto px-3 md:px-4 py-2.5 flex items-center justify-between gap-2">
       
-      <!-- Nombre y Logo -->
       <a href="#" onclick="goHome();return false;" class="flex items-center gap-2 shrink-0 min-w-0 pr-2">
         <img id="storeLogo" src="" alt="Logo" class="w-8 h-8 object-contain hidden" />
         <span id="storeName" class="text-gray-900 font-black text-[17px] md:text-2xl tracking-tight truncate">Distribuidora<span class="text-brand-500">.</span></span>
       </a>
 
-      <!-- Botones a la derecha -->
       <div class="flex items-center gap-1 md:gap-3 shrink-0">
         <button onclick="goToAdmin()" class="text-gray-600 hover:bg-gray-100 p-2 rounded-lg flex items-center justify-center" title="Admin">
           <i data-lucide="user-circle" class="w-5 h-5 md:w-6 md:h-6"></i>
@@ -62,7 +60,7 @@
       </div>
     </div>
 
-    <!-- Fila Inferior: Buscador (Ocupa todo el ancho en celular) -->
+    <!-- Fila Inferior: Buscador -->
     <div class="max-w-7xl mx-auto px-3 md:px-4 pb-2 md:pb-2.5">
       <div class="relative w-full">
         <input id="searchInput" type="search" autocomplete="off" placeholder="Buscar productos..."
@@ -156,6 +154,7 @@
     <div id="catSheetList" class="p-3 overflow-y-auto grid grid-cols-3 gap-3"></div>
   </aside>
 
+  <!-- DETALLE DEL PRODUCTO -->
   <aside id="detail" class="sheet fixed z-50 bg-white shadow-2xl flex flex-col
     inset-x-0 bottom-0 h-[92vh] rounded-t-2xl translate-y-full
     md:inset-auto md:top-1/2 md:left-1/2 md:w-[860px] md:max-w-[94vw] md:h-auto md:max-h-[90vh] md:rounded-2xl md:-translate-x-1/2 md:-translate-y-1/2 md:scale-95 md:opacity-0 md:pointer-events-none">
@@ -190,9 +189,7 @@ const CONFIG = {
   pageSize: 12
 };
 
-const CAT_ICONS = {
-  'Dulces':'🍬', 'Chocolates':'🍫', 'Galletas':'🍪', 'Computadoras':'🖥️', 'Laptops':'💻', 'Accesorios':'⌨️'
-};
+const CAT_ICONS = { 'Dulces':'🍬', 'Chocolates':'🍫', 'Galletas':'🍪' };
 
 const LS = {
   get(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e){ return d; } },
@@ -203,7 +200,9 @@ let cart = LS.get('cart_v4', []);
 let F = { cat:'Todos', q:'', sort:'rel', offerOnly:false };
 let visible = CONFIG.pageSize;
 let openPanel = null;
-let detailId = null, detailImg = 0, detailQty = 1;
+let detailId = null, detailImg = 0;
+let detailType = 'unit'; // 'unit' o 'wholesale'
+let detailQty = 1; // Si es unit, cuenta unidades. Si es wholesale, cuenta CAJONES.
 
 const $ = id => document.getElementById(id);
 const money = n => 'C$' + Number(n).toFixed(2);
@@ -371,7 +370,6 @@ function cardHTML(p) {
       <h3 onclick="openDetail(${p.id})" class="clamp2 text-[13px] leading-snug cursor-pointer min-h-[2.4em]">${esc(p.name)}</h3>
       <p class="text-[11px] text-gray-400 mt-0.5">${esc(p.category_name)}</p>
       
-      <!-- Fila de precio y botón mejorada para responsive -->
       <div class="flex items-end justify-between mt-auto pt-2 gap-1">
         <div class="flex flex-col min-w-0 pr-1">
           <div class="leading-none flex items-baseline gap-0.5">
@@ -381,7 +379,6 @@ function cardHTML(p) {
           ${d ? `<span class="text-[11px] text-gray-400 line-through mt-0.5">${money(p.old_price)}</span>` : ''}
           ${wsBadge}
         </div>
-        <!-- Botón con tamaño fijo para que nunca se achate -->
         <button onclick="addToCart(${p.id})" aria-label="Agregar al carrito"
           class="shrink-0 w-9 h-9 rounded-full flex items-center justify-center transition bg-brand-500 hover:bg-brand-600 text-white active:scale-90">
           <i data-lucide="plus" class="w-5 h-5"></i>
@@ -413,18 +410,36 @@ function toggleCart() { if (openPanel === 'cart') return closeAll(); closeAll();
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
 
 function openDetail(id) {
-  detailId = id; detailImg = 0; detailQty = 1;
+  detailId = id; detailImg = 0; 
+  detailType = 'unit'; detailQty = 1; // Siempre inicia por unidad
   closeAll(); openPanel = 'detail'; renderDetail();
   $('detail').classList.remove('translate-y-full', 'md:scale-95', 'md:opacity-0', 'md:pointer-events-none');
   $('detailBody').scrollTop = 0; showOverlay();
 }
+
 function renderDetail() {
   const p = prod(detailId); if (!p) return;
-  const d = disc(p), ws = hasWs(p), wsNow = isWs(p, detailQty);
+  const d = disc(p), ws = hasWs(p);
+  
+  // Lógica para calcular unidades y precios reales
+  const isWhole = detailType === 'wholesale';
+  const realUnits = isWhole ? (detailQty * p.wholesale_min) : detailQty;
+  const currentPrice = isWhole ? p.wholesale_price : p.price;
+  const subTotal = currentPrice * realUnits;
+  
   const gallery = (p.images && p.images.length ? p.images : [p.image_url]).filter(Boolean);
   const related = products.filter(x => x.category_name === p.category_name && x.id !== p.id).slice(0, 6);
 
-  const priceLabel = wsNow ? '<span class="text-xs font-bold text-emerald-600 ml-2 uppercase tracking-wide">Precio al por Mayor</span>' : '<span class="text-xs font-bold text-gray-400 ml-2 uppercase tracking-wide">Precio por Unidad</span>';
+  // Interruptor para cambiar entre Unidad y Mayoreo
+  let typeSelector = '';
+  if (ws) {
+    typeSelector = `
+      <div class="flex bg-gray-100 p-1 rounded-xl mb-4">
+        <button onclick="detailType='unit'; detailQty=1; renderDetail();" class="flex-1 py-2 text-sm font-semibold rounded-lg transition-colors ${!isWhole ? 'bg-white shadow text-gray-900' : 'text-gray-500'}">Por Unidad</button>
+        <button onclick="detailType='wholesale'; detailQty=1; renderDetail();" class="flex-1 py-2 text-sm font-semibold rounded-lg transition-colors ${isWhole ? 'bg-emerald-100 text-emerald-800 shadow' : 'text-gray-500'}">Por Mayoreo</button>
+      </div>
+    `;
+  }
 
   $('detailBody').innerHTML = `
     <div class="md:grid md:grid-cols-2">
@@ -437,29 +452,36 @@ function renderDetail() {
         <p class="text-xs text-gray-500">${esc(p.category_name)}</p>
         <h2 class="text-lg md:text-xl font-bold leading-snug mt-0.5 pr-8">${esc(p.name)}</h2>
         
-        <div class="mt-3 bg-gradient-to-r from-gray-50 to-white border rounded-xl p-3 flex items-center flex-wrap gap-2">
-          <span class="text-3xl font-black ${wsNow ? 'text-emerald-600' : 'text-gray-900'}">${money(unitPrice(p, detailQty))}</span>
-          ${priceLabel}
-          ${d ? `<span class="text-sm text-gray-400 line-through">${money(p.old_price)}</span><span class="bg-deal-500 text-white text-xs font-bold px-2 py-1 rounded">-${d}%</span>` : ''}
+        <!-- Selector de tipo de compra -->
+        ${typeSelector}
+
+        <!-- Caja de precio dinámico -->
+        <div class="bg-gradient-to-r from-gray-50 to-white border rounded-xl p-3 flex flex-col gap-1">
+          <div class="flex items-baseline gap-2">
+            <span class="text-3xl font-black ${isWhole ? 'text-emerald-600' : 'text-gray-900'}">${money(currentPrice)}</span>
+            <span class="text-xs font-bold ${isWhole ? 'text-emerald-600' : 'text-gray-400'} uppercase tracking-wide">por ${isWhole ? 'unidad' : 'unidad'}</span>
+            ${d && !isWhole ? `<span class="text-sm text-gray-400 line-through ml-auto">${money(p.old_price)}</span>` : ''}
+          </div>
+          ${isWhole ? `<p class="text-xs text-emerald-600 font-semibold">✓ Estás comprando al por mayor (mínimo ${p.wholesale_min} u.)</p>` : ''}
         </div>
 
-        ${ws ? `<div class="mt-2 rounded-xl border p-3 ${wsNow ? 'border-emerald-400 bg-emerald-50' : 'border-gray-200 bg-gray-50'}">
-          <div class="flex items-center justify-between">
-            <span class="text-sm font-semibold ${wsNow ? 'text-emerald-700' : 'text-gray-600'}">Mayoreo (desde ${p.wholesale_min} u.)</span>
-            <span class="text-lg font-black ${wsNow ? 'text-emerald-700' : 'text-gray-500'}">${money(p.wholesale_price)} <span class="text-xs font-normal">c/u</span></span>
-          </div>
-          <p class="text-xs mt-1 ${wsNow ? 'text-emerald-600 font-semibold' : 'text-gray-500'}">${wsNow ? '✓ Estás aplicando el precio de mayoreo' : `Agrega ${p.wholesale_min - detailQty} más para pagar ${money(p.wholesale_price)} cada uno`}</p>
-        </div>` : ''}
-
-        <div class="mt-4 flex items-center gap-4 flex-wrap">
-          <span class="text-sm font-semibold">Cantidad</span>
-          <div class="flex items-center border rounded-lg">
-            <button onclick="dQty(-1)" class="w-10 h-10 flex items-center justify-center"><i data-lucide="minus" class="w-4 h-4"></i></button>
-            <span class="w-10 text-center font-semibold">${detailQty}</span>
-            <button onclick="dQty(1)" class="w-10 h-10 flex items-center justify-center"><i data-lucide="plus" class="w-4 h-4"></i></button>
+        <!-- Selector de cantidad -->
+        <div class="mt-4">
+          <span class="text-sm font-semibold mb-2 block">${isWhole ? 'Cantidad de cajas/cajones:' : 'Cantidad de unidades:'}</span>
+          <div class="flex items-center gap-3">
+            <div class="flex items-center border rounded-lg w-max">
+              <button onclick="changeQtyDetail(-1)" class="w-10 h-10 flex items-center justify-center"><i data-lucide="minus" class="w-4 h-4"></i></button>
+              <span class="w-10 text-center font-semibold">${detailQty}</span>
+              <button onclick="changeQtyDetail(1)" class="w-10 h-10 flex items-center justify-center"><i data-lucide="plus" class="w-4 h-4"></i></button>
+            </div>
+            ${isWhole ? `<span class="text-sm text-gray-600 bg-gray-100 px-2 py-1 rounded-lg">Total: <b>${realUnits}</b> unidades</span>` : ''}
           </div>
         </div>
-        <p class="mt-3 text-sm">Subtotal: <span class="font-extrabold text-deal-500">${money(unitPrice(p, detailQty) * detailQty)}</span></p>
+
+        <div class="mt-4 pt-3 border-t">
+          <p class="text-sm text-gray-600">Subtotal: <span class="font-extrabold text-deal-500 text-lg">${money(subTotal)}</span></p>
+        </div>
+
         <div class="mt-4"><h3 class="font-semibold text-sm mb-1">Descripción</h3><p class="text-sm text-gray-600 leading-relaxed whitespace-pre-line">${esc(p.description || 'Sin especificaciones')}</p></div>
       </div>
     </div>
@@ -467,25 +489,32 @@ function renderDetail() {
       <div class="flex gap-3 overflow-x-auto no-scrollbar">${related.map(r => `
         <div onclick="openDetail(${r.id})" class="min-w-[110px] w-[110px] cursor-pointer">${media(r, 'h-28 rounded-lg')}
           <p class="text-xs mt-1 clamp2">${esc(r.name)}</p><p class="text-sm font-bold text-deal-500">${money(r.price)}</p></div>`).join('')}</div></div>` : ''}`;
+  
   $('detailBar').innerHTML = `
-    <button onclick="addToCart(${p.id}, detailQty); closeAll();" class="flex-1 h-12 rounded-xl font-bold text-sm bg-brand-500 hover:bg-brand-600 text-white">Agregar al carrito</button>
-    <button onclick="buyNow(${p.id})" class="flex-1 h-12 rounded-xl font-bold text-sm bg-deal-500 hover:bg-deal-600 text-white">Comprar ahora</button>`;
+    <button onclick="addToCart(${p.id}, ${realUnits}, true); closeAll();" class="flex-1 h-12 rounded-xl font-bold text-sm bg-brand-500 hover:bg-brand-600 text-white">Agregar al carrito</button>
+    <button onclick="buyNow(${p.id}, ${realUnits})" class="flex-1 h-12 rounded-xl font-bold text-sm bg-deal-500 hover:bg-deal-600 text-white">Comprar ahora</button>`;
   icons();
 }
-function dQty(c) { detailQty = detailQty + c; if (detailQty < 1) detailQty = 1; renderDetail(); }
-function buyNow(id) { addToCart(id, detailQty, true); closeAll(); setTimeout(toggleCart, 60); }
 
+function changeQtyDetail(c) { 
+  detailQty = detailQty + c; 
+  if (detailQty < 1) detailQty = 1; 
+  renderDetail(); 
+}
+function buyNow(id, units) { addToCart(id, units, true); closeAll(); setTimeout(toggleCart, 60); }
+
+// El carrito siempre recibe la cantidad real de UNIDADES
 function addToCart(id, qty = 1, silent = false) {
   const p = prod(id); if (!p) return;
   const ex = cart.find(i => i.id === id);
   if (ex) ex.qty += qty; else cart.push({ id, qty });
   saveCart();
   if (!silent) {
-    const q = ex ? ex.qty : qty;
-    toast(isWs(p, q) ? `✓ ${p.name} agregado (Precio Mayor)` : `✓ ${p.name} agregado (Precio Unidad)`);
+    toast(isWs(p, ex ? ex.qty : qty) ? `✓ ${p.name} agregado (Precio Mayor)` : `✓ ${p.name} agregado (Precio Unidad)`);
   }
   document.querySelectorAll('#cartCountH,#cartCountM').forEach(el => { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); });
 }
+
 function changeQty(id, c) {
   const it = cart.find(i => i.id === id); if (!it) return;
   it.qty += c; if (it.qty <= 0) cart = cart.filter(i => i.id !== id);
