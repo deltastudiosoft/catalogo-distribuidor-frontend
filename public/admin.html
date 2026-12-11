@@ -11,7 +11,7 @@
     tailwind.config = { theme: { extend: { colors: { brand: { 50:'#fff3ea', 500:'#ff6a00', 600:'#e85d00' } } } } }
   </script>
 </head>
-<body class="bg-gray-100 text-gray-800 font-sans antialiased min-h-screen pb-[env(safe-area-inset-bottom)] md:pb-0">
+<body class="bg-gray-100 text-gray-800 font-sans antialiased min-h-screen">
 
   <!-- LOGIN -->
   <section id="loginView" class="hidden min-h-screen flex items-center justify-center px-4">
@@ -38,19 +38,42 @@
 
   <!-- PANEL -->
   <section id="appView" class="hidden">
-    
-    <!-- HEADER -->
     <header class="bg-white shadow-sm sticky top-0 z-20">
-      <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
-        <h1 class="font-black text-lg">Panel Admin<span class="text-brand-500">.</span></h1>
+      <div class="max-w-5xl mx-auto px-3 md:px-4 py-3 flex items-center justify-between gap-2">
         
-        <div class="flex items-center gap-3">
-          <a href="/" onclick="logout()" class="text-sm font-semibold text-gray-600 hover:text-brand-500 flex items-center gap-1">
-            <i data-lucide="external-link" class="w-4 h-4"></i> <span class="hidden sm:inline">Ver catálogo</span>
+        <!-- Título -->
+        <h1 class="font-black text-lg md:text-xl">Panel<span class="text-brand-500">.</span></h1>
+        
+        <!-- Botones de Navegación (Escritorio) -->
+        <nav class="hidden md:flex items-center gap-1 text-sm font-semibold">
+          <button onclick="switchTab('products')" id="tabProducts" class="px-3 py-1.5 rounded-lg bg-brand-50 text-brand-600">Productos</button>
+          <button onclick="switchTab('categories')" id="tabCategories" class="px-3 py-1.5 rounded-lg text-gray-600 hover:bg-gray-100">Categorías</button>
+          <button onclick="switchTab('settings')" id="tabSettings" class="px-3 py-1.5 rounded-lg text-gray-600 hover:bg-gray-100">Ajustes</button>
+        </nav>
+
+        <!-- Botones de Navegación (Móvil) -->
+        <div class="md:hidden flex-1 flex justify-center">
+          <select id="mobileTabs" onchange="switchTab(this.value)" class="bg-gray-50 border border-gray-200 text-gray-700 text-sm font-semibold rounded-lg focus:ring-brand-500 focus:border-brand-500 block w-full max-w-[150px] p-2">
+            <option value="products">Productos</option>
+            <option value="categories">Categorías</option>
+            <option value="settings">Ajustes</option>
+          </select>
+        </div>
+
+        <!-- Enlaces de Acción -->
+        <div class="flex items-center gap-2">
+          <a href="/" onclick="logout()" class="text-xs md:text-sm text-gray-600 hover:text-brand-500 flex items-center gap-1 bg-gray-50 px-2.5 py-1.5 rounded-lg border border-gray-100">
+            <i data-lucide="external-link" class="w-3 h-3 md:w-4 md:h-4"></i> <span class="hidden sm:inline">Catálogo</span>
           </a>
-          <button onclick="logout()" class="text-sm text-gray-500 hover:text-red-500 flex items-center gap-1 bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-200">
-            <i data-lucide="log-out" class="w-4 h-4"></i> Salir
-          </button>
+          
+          <div class="flex items-center gap-2 pl-2 md:pl-3 border-l border-gray-200">
+            <div class="w-7 h-7 md:w-8 md:h-8 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
+              <i data-lucide="user" class="w-3 h-3 md:w-4 md:h-4"></i>
+            </div>
+            <button onclick="logout()" class="text-xs md:text-sm text-gray-500 hover:text-red-500 flex items-center gap-1 px-1.5 py-1.5" title="Cerrar sesión">
+              <i data-lucide="log-out" class="w-4 h-4"></i> <span class="hidden sm:inline">Salir</span>
+            </button>
+          </div>
         </div>
       </div>
     </header>
@@ -102,26 +125,6 @@
         </div>
       </div>
     </main>
-
-    <!-- NAVEGACIÓN MÓVIL (Solo visible en celular) -->
-    <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-gray-200 grid grid-cols-3 pb-[env(safe-area-inset-bottom)]">
-      <button onclick="switchTab('products')" id="tabMProducts" class="flex flex-col items-center py-2 text-[10px] font-medium text-brand-500">
-        <i data-lucide="package" class="w-5 h-5 mb-0.5"></i>Productos
-      </button>
-      <button onclick="switchTab('categories')" id="tabMCategories" class="flex flex-col items-center py-2 text-[10px] font-medium text-gray-500">
-        <i data-lucide="layout-grid" class="w-5 h-5 mb-0.5"></i>Categorías
-      </button>
-      <button onclick="switchTab('settings')" id="tabMSettings" class="flex flex-col items-center py-2 text-[10px] font-medium text-gray-500">
-        <i data-lucide="settings" class="w-5 h-5 mb-0.5"></i>Ajustes
-      </button>
-    </nav>
-
-    <!-- NAVEGACIÓN ESCRITORIO (Solo visible en PC) -->
-    <nav class="hidden md:flex justify-center gap-2 pb-6">
-      <button onclick="switchTab('products')" id="tabDProducts" class="px-5 py-2 rounded-lg font-semibold text-sm bg-brand-50 text-brand-600">Productos</button>
-      <button onclick="switchTab('categories')" id="tabDCategories" class="px-5 py-2 rounded-lg font-semibold text-sm text-gray-600 hover:bg-gray-100">Categorías</button>
-      <button onclick="switchTab('settings')" id="tabDSettings" class="px-5 py-2 rounded-lg font-semibold text-sm text-gray-600 hover:bg-gray-100">Ajustes</button>
-    </nav>
   </section>
 
   <!-- MODAL PRODUCTO -->
@@ -210,7 +213,7 @@
     </form>
   </div>
 
-  <div id="toast" class="hidden fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-[60] bg-navy-900 text-white text-sm px-4 py-2.5 rounded-full shadow-lg"></div>
+  <div id="toast" class="hidden fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-[60] bg-gray-900 text-white text-sm px-4 py-2.5 rounded-full shadow-lg"></div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -300,33 +303,17 @@ async function loadData() {
 }
 
 function switchTab(tab) {
+  // Sincronizar el select de móvil con la pestaña seleccionada
+  if ($('mobileTabs')) $('mobileTabs').value = tab;
+
   ['products', 'categories', 'settings'].forEach(t => {
-    const id = t.charAt(0).toUpperCase() + t.slice(1);
-    
-    // Ocultar todas las vistas
-    $(`view${id}`).classList.add('hidden');
-    
-    // Resetear botones de escritorio
-    const btnD = $(`tabD${id}`);
-    if(btnD) btnD.className = 'px-5 py-2 rounded-lg font-semibold text-sm text-gray-600 hover:bg-gray-100';
-    
-    // Resetear botones de móvil
-    const btnM = $(`tabM${id}`);
-    if(btnM) btnM.className = 'flex flex-col items-center py-2 text-[10px] font-medium text-gray-500';
+    $(`view${t.charAt(0).toUpperCase() + t.slice(1)}`).classList.add('hidden');
+    const btn = $(`tab${t.charAt(0).toUpperCase() + t.slice(1)}`);
+    if (btn) btn.className = 'px-3 py-1.5 rounded-lg text-gray-600 hover:bg-gray-100';
   });
-  
-  const activeId = tab.charAt(0).toUpperCase() + tab.slice(1);
-  
-  // Mostrar vista activa
-  $(`view${activeId}`).classList.remove('hidden');
-  
-  // Activar botón de escritorio
-  const activeBtnD = $(`tabD${activeId}`);
-  if(activeBtnD) activeBtnD.className = 'px-5 py-2 rounded-lg font-semibold text-sm bg-brand-50 text-brand-600';
-  
-  // Activar botón de móvil
-  const activeBtnM = $(`tabM${activeId}`);
-  if(activeBtnM) activeBtnM.className = 'flex flex-col items-center py-2 text-[10px] font-medium text-brand-500';
+  $(`view${tab.charAt(0).toUpperCase() + tab.slice(1)}`).classList.remove('hidden');
+  const activeBtn = $(`tab${tab.charAt(0).toUpperCase() + tab.slice(1)}`);
+  if (activeBtn) activeBtn.className = 'px-3 py-1.5 rounded-lg bg-brand-50 text-brand-600';
 }
 
 /* ============================================================
