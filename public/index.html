@@ -39,10 +39,7 @@
 
   <!-- HEADER -->
   <header class="bg-white sticky top-0 z-30 shadow-sm">
-    
-    <!-- Fila Superior: Logo, Nombre, Admin, Carrito -->
     <div class="max-w-7xl mx-auto px-3 md:px-4 py-2.5 flex items-center justify-between gap-2">
-      
       <a href="#" onclick="goHome();return false;" class="flex items-center gap-2 shrink-0 min-w-0 pr-2">
         <img id="storeLogo" src="" alt="Logo" class="w-8 h-8 object-contain hidden" />
         <span id="storeName" class="text-gray-900 font-black text-[17px] md:text-2xl tracking-tight truncate">Distribuidora<span class="text-brand-500">.</span></span>
@@ -60,7 +57,6 @@
       </div>
     </div>
 
-    <!-- Fila Inferior: Buscador -->
     <div class="max-w-7xl mx-auto px-3 md:px-4 pb-2 md:pb-2.5">
       <div class="relative w-full">
         <input id="searchInput" type="search" autocomplete="off" placeholder="Buscar productos..."
@@ -71,7 +67,6 @@
       </div>
     </div>
 
-    <!-- Categorías -->
     <nav class="bg-white border-t border-gray-100">
       <div id="catBar" class="max-w-7xl mx-auto px-3 md:px-4 flex gap-5 overflow-x-auto no-scrollbar text-[13px]"></div>
     </nav>
@@ -154,7 +149,6 @@
     <div id="catSheetList" class="p-3 overflow-y-auto grid grid-cols-3 gap-3"></div>
   </aside>
 
-  <!-- DETALLE DEL PRODUCTO -->
   <aside id="detail" class="sheet fixed z-50 bg-white shadow-2xl flex flex-col
     inset-x-0 bottom-0 h-[92vh] rounded-t-2xl translate-y-full
     md:inset-auto md:top-1/2 md:left-1/2 md:w-[860px] md:max-w-[94vw] md:h-auto md:max-h-[90vh] md:rounded-2xl md:-translate-x-1/2 md:-translate-y-1/2 md:scale-95 md:opacity-0 md:pointer-events-none">
@@ -411,7 +405,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); 
 
 function openDetail(id) {
   detailId = id; detailImg = 0; 
-  detailType = 'unit'; detailQty = 1; // Siempre inicia por unidad
+  detailType = 'unit'; detailQty = 1; 
   closeAll(); openPanel = 'detail'; renderDetail();
   $('detail').classList.remove('translate-y-full', 'md:scale-95', 'md:opacity-0', 'md:pointer-events-none');
   $('detailBody').scrollTop = 0; showOverlay();
@@ -421,7 +415,6 @@ function renderDetail() {
   const p = prod(detailId); if (!p) return;
   const d = disc(p), ws = hasWs(p);
   
-  // Lógica para calcular unidades y precios reales
   const isWhole = detailType === 'wholesale';
   const realUnits = isWhole ? (detailQty * p.wholesale_min) : detailQty;
   const currentPrice = isWhole ? p.wholesale_price : p.price;
@@ -430,7 +423,6 @@ function renderDetail() {
   const gallery = (p.images && p.images.length ? p.images : [p.image_url]).filter(Boolean);
   const related = products.filter(x => x.category_name === p.category_name && x.id !== p.id).slice(0, 6);
 
-  // Interruptor para cambiar entre Unidad y Mayoreo
   let typeSelector = '';
   if (ws) {
     typeSelector = `
@@ -452,10 +444,8 @@ function renderDetail() {
         <p class="text-xs text-gray-500">${esc(p.category_name)}</p>
         <h2 class="text-lg md:text-xl font-bold leading-snug mt-0.5 pr-8">${esc(p.name)}</h2>
         
-        <!-- Selector de tipo de compra -->
         ${typeSelector}
 
-        <!-- Caja de precio dinámico -->
         <div class="bg-gradient-to-r from-gray-50 to-white border rounded-xl p-3 flex flex-col gap-1">
           <div class="flex items-baseline gap-2">
             <span class="text-3xl font-black ${isWhole ? 'text-emerald-600' : 'text-gray-900'}">${money(currentPrice)}</span>
@@ -465,7 +455,6 @@ function renderDetail() {
           ${isWhole ? `<p class="text-xs text-emerald-600 font-semibold">✓ Estás comprando al por mayor (mínimo ${p.wholesale_min} u.)</p>` : ''}
         </div>
 
-        <!-- Selector de cantidad -->
         <div class="mt-4">
           <span class="text-sm font-semibold mb-2 block">${isWhole ? 'Cantidad de cajas/cajones:' : 'Cantidad de unidades:'}</span>
           <div class="flex items-center gap-3">
@@ -503,7 +492,6 @@ function changeQtyDetail(c) {
 }
 function buyNow(id, units) { addToCart(id, units, true); closeAll(); setTimeout(toggleCart, 60); }
 
-// El carrito siempre recibe la cantidad real de UNIDADES
 function addToCart(id, qty = 1, silent = false) {
   const p = prod(id); if (!p) return;
   const ex = cart.find(i => i.id === id);
@@ -583,15 +571,26 @@ function renderCart() {
   icons();
 }
 
+// FUNCIÓN MODIFICADA PARA QUE EL MENSAJE SEA MÁS CLARO
 function sendWhatsApp() {
   if (!cart.length) return;
   const name = $('custName').value.trim();
   let m = "¡Hola! Quisiera hacer el siguiente pedido:\n\n";
+  
   cart.forEach(i => {
     const p = prod(i.id), up = unitPrice(p, i.qty);
-    const tag = isWs(p, i.qty) ? '[MAYOR]' : '[UNIDAD]';
-    m += `• ${i.qty}x ${p.name} ${tag} (${money(up)} c/u) - ${money(lineTotal(i))}\n`;
+    
+    if (isWs(p, i.qty)) {
+      // Si es por mayor, calculamos las cajas exactas
+      const cajas = i.qty / p.wholesale_min;
+      const cajasTexto = Number.isInteger(cajas) ? cajas : cajas.toFixed(1);
+      m += `• ${cajasTexto} Caja(s) de ${p.name} (${i.qty} u.) [MAYOR] - ${money(lineTotal(i))}\n`;
+    } else {
+      // Si es por unidad
+      m += `• ${i.qty}x ${p.name} [UNIDAD] - ${money(lineTotal(i))}\n`;
+    }
   });
+  
   m += `\n*Total del pedido: ${money(cartTotal())}*`;
   if (name) m += `\n\nNombre: ${name}`;
   m += `\n\nQuedo a la espera de la confirmación. ¡Gracias!`;
