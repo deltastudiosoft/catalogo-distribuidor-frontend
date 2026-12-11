@@ -37,14 +37,11 @@
   </section>
 
   <!-- PANEL -->
-  <section id="appView" class="hidden pb-20 md:pb-0"> <!-- Añadido padding-bottom para móviles (por si acaso) -->
+  <section id="appView" class="hidden pb-20 md:pb-0">
     <header class="bg-white shadow-sm sticky top-0 z-20">
       <div class="max-w-5xl mx-auto px-2 md:px-4 py-2.5 flex items-center justify-between gap-2 overflow-hidden">
-        
-        <!-- Título -->
         <h1 class="font-black text-base md:text-xl">Panel<span class="text-brand-500">.</span></h1>
         
-        <!-- Selector Móvil -->
         <div class="md:hidden flex-1 flex justify-center min-w-0">
           <select id="mobileTabs" onchange="switchTab(this.value)" class="bg-gray-50 border border-gray-200 text-gray-700 text-xs font-semibold rounded-lg focus:ring-brand-500 block w-full max-w-[130px] py-1.5 px-2">
             <option value="products">Productos</option>
@@ -53,14 +50,12 @@
           </select>
         </div>
 
-        <!-- Navegación Escritorio -->
         <nav class="hidden md:flex items-center gap-1 text-sm font-semibold">
           <button onclick="switchTab('products')" id="tabProducts" class="px-3 py-1.5 rounded-lg bg-brand-50 text-brand-600">Productos</button>
           <button onclick="switchTab('categories')" id="tabCategories" class="px-3 py-1.5 rounded-lg text-gray-600 hover:bg-gray-100">Categorías</button>
           <button onclick="switchTab('settings')" id="tabSettings" class="px-3 py-1.5 rounded-lg text-gray-600 hover:bg-gray-100">Ajustes</button>
         </nav>
 
-        <!-- Acciones -->
         <div class="flex items-center gap-1 md:gap-2 shrink-0">
           <a href="/" onclick="logout()" class="text-gray-600 hover:text-brand-500 bg-gray-50 p-2 md:px-3 md:py-1.5 rounded-lg border border-gray-100 flex items-center gap-1">
             <i data-lucide="external-link" class="w-4 h-4"></i> <span class="hidden lg:inline text-sm font-semibold">Catálogo</span>
@@ -80,7 +75,6 @@
 
     <!-- VISTA PRODUCTOS -->
     <main id="viewProducts" class="max-w-5xl mx-auto px-3 md:px-4 py-4 w-full overflow-hidden">
-      <!-- Contenedor de búsqueda y botón corregido -->
       <div class="flex gap-2 mb-4 w-full">
         <input id="filter" oninput="renderListProducts()" placeholder="Buscar producto..."
           class="flex-1 min-w-0 h-11 px-3 bg-white border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm" />
@@ -92,10 +86,13 @@
 
     <!-- VISTA CATEGORÍAS -->
     <main id="viewCategories" class="hidden max-w-5xl mx-auto px-3 md:px-4 py-4 w-full overflow-hidden">
-      <div class="flex gap-2 mb-4 w-full">
-        <input id="catName" type="text" placeholder="Nombre de la nueva categoría..."
-          class="flex-1 min-w-0 h-11 px-3 bg-white border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm" />
-        <button onclick="saveCategory()" class="h-11 px-4 shrink-0 rounded-lg bg-brand-500 hover:bg-brand-600 text-white font-bold whitespace-nowrap text-sm">+ Agregar</button>
+      <div class="flex flex-col gap-2 mb-4 w-full">
+        <div class="flex gap-2 w-full">
+          <input id="catName" type="text" placeholder="Nombre de la nueva categoría..."
+            class="flex-1 min-w-0 h-11 px-3 bg-white border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm" />
+          <button onclick="saveCategory()" class="h-11 px-4 shrink-0 rounded-lg bg-brand-500 hover:bg-brand-600 text-white font-bold whitespace-nowrap text-sm">+ Agregar</button>
+        </div>
+        <input id="catFilter" oninput="renderListCategories()" placeholder="Buscar categoría..." class="w-full h-10 px-3 bg-gray-50 border rounded-lg text-sm" />
       </div>
       <div id="listCategories" class="grid gap-2 md:grid-cols-2"></div>
     </main>
@@ -122,7 +119,9 @@
         </div>
 
         <div class="pt-2">
-          <button onclick="saveSettings()" id="set_saveBtn" class="w-full h-11 rounded-lg bg-brand-500 hover:bg-brand-600 text-white font-bold disabled:opacity-60">Guardar Ajustes</button>
+          <button onclick="saveSettings()" id="set_saveBtn" class="w-full h-11 rounded-lg bg-brand-500 hover:bg-brand-600 text-white font-bold disabled:opacity-60 flex justify-center items-center gap-2">
+             <span>Guardar Ajustes</span>
+          </button>
         </div>
       </div>
     </main>
@@ -155,13 +154,19 @@
 
         <div>
           <label class="block text-sm font-semibold mb-1">Categoría *</label>
-          <select id="f_cat" required class="w-full h-11 px-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white text-sm">
-            <option value="">Selecciona una categoría...</option>
-          </select>
+          <div class="flex gap-2">
+            <select id="f_cat" required class="flex-1 h-11 px-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white text-sm">
+              <option value="">Selecciona una...</option>
+            </select>
+            <!-- BOTÓN PARA CREAR CATEGORÍA DIRECTAMENTE -->
+            <button type="button" onclick="promptNewCategory()" class="h-11 px-3 shrink-0 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold flex items-center justify-center" title="Nueva Categoría">
+              +
+            </button>
+          </div>
         </div>
 
         <div>
-          <label class="block text-sm font-semibold mb-1">Especificaciones / Descripción</label>
+          <label class="block text-sm font-semibold mb-1">Descripción (opcional)</label>
           <textarea id="f_desc" rows="3" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm"></textarea>
         </div>
 
@@ -209,9 +214,27 @@
 
       <div class="sticky bottom-0 bg-white border-t p-3 flex gap-2 pb-[max(12px,env(safe-area-inset-bottom))]">
         <button type="button" onclick="closeFormProduct()" class="flex-1 h-11 rounded-lg border font-semibold text-sm">Cancelar</button>
-        <button id="saveBtn" class="flex-1 h-11 rounded-lg bg-brand-500 hover:bg-brand-600 text-white font-bold disabled:opacity-60 text-sm">Guardar</button>
+        <button id="saveBtn" class="flex-1 h-11 rounded-lg bg-brand-500 hover:bg-emerald-600 text-white font-bold disabled:opacity-60 text-sm transition-colors flex justify-center items-center gap-2">
+          <span id="saveBtnText">Guardar</span>
+          <i data-lucide="check" id="saveBtnIcon" class="w-5 h-5 hidden"></i>
+        </button>
       </div>
     </form>
+  </div>
+
+  <!-- MODAL CONFIRMACIÓN BORRAR -->
+  <div id="modalConfirm" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 text-center transform scale-95 transition-transform duration-200" id="confirmBox">
+      <div class="w-16 h-16 rounded-full bg-red-100 text-red-500 flex items-center justify-center mx-auto mb-4">
+        <i data-lucide="alert-triangle" class="w-8 h-8"></i>
+      </div>
+      <h3 class="text-lg font-bold text-gray-900 mb-2">¿Estás seguro?</h3>
+      <p id="confirmText" class="text-sm text-gray-500 mb-6">Esta acción no se puede deshacer.</p>
+      <div class="flex gap-2">
+        <button onclick="closeConfirm()" class="flex-1 h-11 rounded-lg border font-semibold text-sm text-gray-700 bg-white hover:bg-gray-50">Cancelar</button>
+        <button id="confirmBtn" class="flex-1 h-11 rounded-lg bg-red-500 hover:bg-red-600 text-white font-bold text-sm transition-colors">Sí, eliminar</button>
+      </div>
+    </div>
   </div>
 
   <div id="toast" class="hidden fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-[60] bg-gray-900 text-white text-sm px-4 py-2.5 rounded-full shadow-lg"></div>
@@ -227,10 +250,27 @@ let editingId = null, newImage = null, removeImg = false;
 let editingCatId = null;
 let newLogo = null, removeLogoFlag = false;
 
+let confirmCallback = null;
+
 function toast(msg) {
   const t = $('toast'); t.textContent = msg; t.classList.remove('hidden');
   clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hidden'), 2200);
 }
+
+function showConfirm(text, callback) {
+  $('confirmText').textContent = text;
+  confirmCallback = callback;
+  $('modalConfirm').classList.remove('hidden');
+  setTimeout(() => $('confirmBox').classList.remove('scale-95'), 10);
+}
+function closeConfirm() {
+  $('confirmBox').classList.add('scale-95');
+  setTimeout(() => { $('modalConfirm').classList.add('hidden'); confirmCallback = null; }, 200);
+}
+$('confirmBtn').onclick = () => {
+  if (confirmCallback) confirmCallback();
+  closeConfirm();
+};
 
 async function api(path, opts = {}) {
   const r = await fetch(path, {
@@ -293,14 +333,17 @@ async function loadData() {
     api('/api/admin/settings')
   ]);
   
-  $('f_cat').innerHTML = '<option value="">Selecciona una categoría...</option>' + 
-    categories.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
-    
+  updateCategorySelect();
   $('set_name').value = settings.store_name || '';
   setLogoPreview(settings.logo_url);
 
   renderListProducts();
   renderListCategories();
+}
+
+function updateCategorySelect() {
+  $('f_cat').innerHTML = '<option value="">Selecciona una categoría...</option>' + 
+    categories.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
 }
 
 function switchTab(tab) {
@@ -320,14 +363,28 @@ function switchTab(tab) {
    CRUD CATEGORÍAS
    ============================================================ */
 function renderListCategories() {
-  $('listCategories').innerHTML = categories.length ? categories.map(c => `
+  const q = $('catFilter').value.trim().toLowerCase();
+  const list = categories.filter(c => c.name.toLowerCase().includes(q));
+  
+  $('listCategories').innerHTML = list.length ? list.map(c => `
     <div class="bg-white rounded-xl p-3 flex items-center justify-between gap-2 border border-gray-100 shadow-sm overflow-hidden">
       <p class="font-semibold text-sm truncate flex-1">${esc(c.name)}</p>
       <div class="flex gap-1 shrink-0">
         <button onclick="editCategory(${c.id})" class="text-xs px-2.5 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 font-semibold">Editar</button>
-        <button onclick="deleteCategory(${c.id})" class="text-xs px-2.5 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 font-semibold">Borrar</button>
+        <button onclick="delCategory(${c.id})" class="text-xs px-2.5 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 font-semibold">Borrar</button>
       </div>
-    </div>`).join('') : '<p class="text-gray-500 text-sm col-span-full text-center py-10">No hay categorías registradas.</p>';
+    </div>`).join('') : '<p class="text-gray-500 text-sm col-span-full text-center py-10">No hay categorías.</p>';
+}
+
+async function promptNewCategory() {
+  const name = prompt('Nombre de la nueva categoría:');
+  if (!name || !name.trim()) return;
+  try {
+    const res = await api('/api/admin/categories', { method: 'POST', body: JSON.stringify({ name: name.trim() }) });
+    toast('✓ Categoría creada');
+    await loadData();
+    $('f_cat').value = res.id; // Seleccionar automáticamente la nueva
+  } catch (err) { toast(err.message); }
 }
 
 async function saveCategory() {
@@ -355,13 +412,14 @@ function editCategory(id) {
   editingCatId = id;
 }
 
-async function deleteCategory(id) {
-  if (!confirm('¿Seguro que deseas eliminar esta categoría? Los productos que la usen quedarán sin categoría.')) return;
-  try {
-    await api(`/api/admin/categories/${id}`, { method: 'DELETE' });
-    toast('Categoría eliminada');
-    await loadData();
-  } catch (err) { toast(err.message); }
+function delCategory(id) {
+  showConfirm('¿Seguro que deseas eliminar esta categoría? Los productos que la usen quedarán sin categoría.', async () => {
+    try {
+      await api(`/api/admin/categories/${id}`, { method: 'DELETE' });
+      toast('Categoría eliminada');
+      await loadData();
+    } catch (err) { toast(err.message); }
+  });
 }
 
 /* ============================================================
@@ -372,7 +430,6 @@ function renderListProducts() {
   const list = products.filter(p => !q || (p.name + ' ' + (p.category_name || '')).toLowerCase().includes(q));
   $('count').textContent = `${list.length} producto${list.length === 1 ? '' : 's'}`;
   
-  // Ajustado para evitar desbordamiento horizontal en móvil
   $('listProducts').innerHTML = list.length ? list.map(p => `
     <div class="bg-white rounded-xl p-2.5 flex gap-2 border border-gray-100 shadow-sm ${p.is_active ? '' : 'opacity-60'} overflow-hidden">
       <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-lg bg-gray-100 overflow-hidden shrink-0 flex items-center justify-center text-xl">
@@ -416,6 +473,13 @@ function openFormProduct(id) {
   $('f_feat').checked = !!p?.featured;
   $('f_active').checked = p ? !!p.is_active : true;
   setPreview(p?.image_url || null);
+  
+  // Resetear botón guardar
+  $('saveBtn').disabled = false;
+  $('saveBtn').className = 'flex-1 h-11 rounded-lg bg-brand-500 hover:bg-emerald-600 text-white font-bold disabled:opacity-60 text-sm transition-colors flex justify-center items-center gap-2';
+  $('saveBtnText').textContent = 'Guardar';
+  $('saveBtnIcon').classList.add('hidden');
+  
   $('modalProduct').classList.remove('hidden'); document.body.style.overflow = 'hidden';
 }
 
@@ -469,25 +533,41 @@ async function saveProduct(e) {
   
   $('formErr').classList.add('hidden'); 
   $('saveBtn').disabled = true; 
-  $('saveBtn').textContent = 'Guardando...';
+  $('saveBtnText').textContent = 'Guardando...';
   
   try {
     if (editingId) await api('/api/admin/products/' + editingId, { method: 'PUT', body: JSON.stringify(body) });
     else await api('/api/admin/products', { method: 'POST', body: JSON.stringify(body) });
-    closeFormProduct(); await loadData(); toast('✓ Producto guardado');
+    
+    $('saveBtnText').textContent = '¡Guardado!';
+    $('saveBtnIcon').classList.remove('hidden');
+    $('saveBtn').className = 'flex-1 h-11 rounded-lg bg-green-500 text-white font-bold text-sm transition-colors flex justify-center items-center gap-2';
+    
+    setTimeout(async () => {
+      closeFormProduct(); 
+      await loadData(); 
+      toast('✓ Producto guardado');
+    }, 1000);
+    
   } catch (err) { 
     $('formErr').textContent = err.message; $('formErr').classList.remove('hidden'); 
-  } finally { 
-    $('saveBtn').disabled = false; 
-    $('saveBtn').textContent = 'Guardar'; 
+    $('saveBtn').disabled = false;
+    $('saveBtnText').textContent = 'Guardar';
+    $('saveBtn').className = 'flex-1 h-11 rounded-lg bg-brand-500 hover:bg-emerald-600 text-white font-bold disabled:opacity-60 text-sm transition-colors flex justify-center items-center gap-2';
   }
 }
 
-async function delProduct(id) {
+function delProduct(id) {
   const p = products.find(x => x.id === id);
-  if (!confirm(`¿Eliminar "${p?.name}"? Esta acción no se puede deshacer.`)) return;
-  try { await api('/api/admin/products/' + id, { method: 'DELETE' }); await loadData(); toast('Producto eliminado'); }
-  catch (err) { toast(err.message); }
+  showConfirm(`¿Eliminar "${p?.name}"?`, async () => {
+    try { 
+      await api('/api/admin/products/' + id, { method: 'DELETE' }); 
+      await loadData(); 
+      toast('Producto eliminado'); 
+    } catch (err) { 
+      toast(err.message); 
+    }
+  });
 }
 
 /* ============================================================

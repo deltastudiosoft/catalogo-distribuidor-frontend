@@ -26,6 +26,14 @@
     @keyframes tin { from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:none} }
     .pop { animation: pop .35s; }
     @keyframes pop { 0%{transform:scale(1)} 50%{transform:scale(1.35)} 100%{transform:scale(1)} }
+    
+    /* Animación para el Check */
+    .check-anim { animation: check .4s ease-in-out forwards; }
+    @keyframes check {
+      0% { transform: scale(0.5); opacity: 0; }
+      50% { transform: scale(1.2); }
+      100% { transform: scale(1); opacity: 1; }
+    }
   </style>
   <script>
     tailwind.config = { theme: { extend: { colors: {
@@ -165,7 +173,7 @@
     <div id="cartItems" class="flex-1 overflow-y-auto p-3 space-y-2.5"></div>
     <div id="cartFooter" class="bg-white border-t p-4 space-y-3 pb-[max(16px,env(safe-area-inset-bottom))]">
       <input id="custName" placeholder="Tu nombre (opcional)" class="w-full h-10 px-3 border rounded-lg text-sm" />
-      <div class="flex justify-between items-center"><span class="font-semibold text-gray-600">Total</span><span id="cartTotal" class="text-xl font-extrabold text-deal-500">C$0.00</span></div>
+      <div class="flex justify-between items-center"><span class="font-semibold text-gray-600">Total</span><span id="cartTotal" class="text-xl font-extrabold text-deal-500">C$0</span></div>
       <button id="whatsappBtn" onclick="sendWhatsApp()" class="w-full h-12 rounded-xl font-bold flex items-center justify-center gap-2 bg-green-500 text-white hover:bg-green-600 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed">
         <i data-lucide="message-circle" class="w-5 h-5"></i>Enviar pedido por WhatsApp
       </button>
@@ -195,11 +203,12 @@ let F = { cat:'Todos', q:'', sort:'rel', offerOnly:false };
 let visible = CONFIG.pageSize;
 let openPanel = null;
 let detailId = null, detailImg = 0;
-let detailType = 'unit'; // 'unit' o 'wholesale'
-let detailQty = 1; // Si es unit, cuenta unidades. Si es wholesale, cuenta CAJONES.
+let detailType = 'unit'; 
+let detailQty = 1; 
 
 const $ = id => document.getElementById(id);
-const money = n => 'C$' + Number(n).toFixed(2);
+// REDONDEO A ENTERO
+const money = n => 'C$' + Math.round(Number(n));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const disc = p => p.old_price && p.old_price > p.price ? Math.round((1 - p.price / p.old_price) * 100) : 0;
 const icons = () => window.lucide && lucide.createIcons();
@@ -373,9 +382,11 @@ function cardHTML(p) {
           ${d ? `<span class="text-[11px] text-gray-400 line-through mt-0.5">${money(p.old_price)}</span>` : ''}
           ${wsBadge}
         </div>
-        <button onclick="addToCart(${p.id})" aria-label="Agregar al carrito"
+        <!-- BOTÓN CON ANIMACIÓN CHECK -->
+        <button onclick="addToCart(${p.id}, 1, false, this)" aria-label="Agregar al carrito"
           class="shrink-0 w-9 h-9 rounded-full flex items-center justify-center transition bg-brand-500 hover:bg-brand-600 text-white active:scale-90">
-          <i data-lucide="plus" class="w-5 h-5"></i>
+          <i data-lucide="plus" class="w-5 h-5 btn-plus-icon"></i>
+          <i data-lucide="check" class="w-5 h-5 hidden btn-check-icon check-anim"></i>
         </button>
       </div>
     </div>
@@ -492,14 +503,34 @@ function changeQtyDetail(c) {
 }
 function buyNow(id, units) { addToCart(id, units, true); closeAll(); setTimeout(toggleCart, 60); }
 
-function addToCart(id, qty = 1, silent = false) {
+function addToCart(id, qty = 1, silent = false, btn = null) {
   const p = prod(id); if (!p) return;
   const ex = cart.find(i => i.id === id);
   if (ex) ex.qty += qty; else cart.push({ id, qty });
   saveCart();
+  
   if (!silent) {
     toast(isWs(p, ex ? ex.qty : qty) ? `✓ ${p.name} agregado (Precio Mayor)` : `✓ ${p.name} agregado (Precio Unidad)`);
+    
+    // Lógica del Check animado
+    if (btn) {
+      const plus = btn.querySelector('.btn-plus-icon');
+      const check = btn.querySelector('.btn-check-icon');
+      
+      plus.classList.add('hidden');
+      check.classList.remove('hidden');
+      btn.classList.replace('bg-brand-500', 'bg-green-500');
+      btn.classList.replace('hover:bg-brand-600', 'hover:bg-green-600');
+      
+      setTimeout(() => {
+        check.classList.add('hidden');
+        plus.classList.remove('hidden');
+        btn.classList.replace('bg-green-500', 'bg-brand-500');
+        btn.classList.replace('hover:bg-green-600', 'hover:bg-brand-600');
+      }, 1500);
+    }
   }
+  
   document.querySelectorAll('#cartCountH,#cartCountM').forEach(el => { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); });
 }
 
@@ -571,22 +602,19 @@ function renderCart() {
   icons();
 }
 
-// FUNCIÓN MODIFICADA PARA QUE EL MENSAJE SEA MÁS CLARO
 function sendWhatsApp() {
   if (!cart.length) return;
   const name = $('custName').value.trim();
   let m = "¡Hola! Quisiera hacer el siguiente pedido:\n\n";
   
   cart.forEach(i => {
-    const p = prod(i.id), up = unitPrice(p, i.qty);
+    const p = prod(i.id);
     
     if (isWs(p, i.qty)) {
-      // Si es por mayor, calculamos las cajas exactas
       const cajas = i.qty / p.wholesale_min;
       const cajasTexto = Number.isInteger(cajas) ? cajas : cajas.toFixed(1);
       m += `• ${cajasTexto} Caja(s) de ${p.name} (${i.qty} u.) [MAYOR] - ${money(lineTotal(i))}\n`;
     } else {
-      // Si es por unidad
       m += `• ${i.qty}x ${p.name} [UNIDAD] - ${money(lineTotal(i))}\n`;
     }
   });

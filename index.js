@@ -15,9 +15,6 @@ app.use(express.json({ limit: '8mb' }));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.use(express.static(path.join(__dirname, 'public')));
 
-/* ============================================================
-   ESQUEMA
-   ============================================================ */
 async function ensureSchema() {
   await pool.query(`CREATE TABLE IF NOT EXISTS categories (id SERIAL PRIMARY KEY, name VARCHAR(100) NOT NULL UNIQUE)`);
   await pool.query(`CREATE TABLE IF NOT EXISTS products (
@@ -25,13 +22,9 @@ async function ensureSchema() {
     image_url TEXT, category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL, is_active BOOLEAN DEFAULT true, stock INTEGER DEFAULT 0,
     created_at TIMESTAMP DEFAULT NOW(), updated_at TIMESTAMP DEFAULT NOW()
   )`);
-  
   await pool.query(`CREATE TABLE IF NOT EXISTS settings (
-    id INTEGER PRIMARY KEY DEFAULT 1,
-    store_name VARCHAR(100) DEFAULT 'Distribuidora',
-    logo_data BYTEA,
-    logo_mime TEXT,
-    updated_at TIMESTAMP DEFAULT NOW()
+    id INTEGER PRIMARY KEY DEFAULT 1, store_name VARCHAR(100) DEFAULT 'Distribuidora',
+    logo_data BYTEA, logo_mime TEXT, updated_at TIMESTAMP DEFAULT NOW()
   )`);
   await pool.query(`INSERT INTO settings (id) VALUES (1) ON CONFLICT DO NOTHING`);
 
@@ -46,9 +39,6 @@ async function ensureSchema() {
   for (const q of alters) await pool.query(q);
 }
 
-/* ============================================================
-   HELPERS
-   ============================================================ */
 const IMG_URL_SQL = `CASE WHEN p.image_data IS NOT NULL THEN '/api/products/' || p.id || '/image?v=' || FLOOR(EXTRACT(EPOCH FROM COALESCE(p.updated_at, p.created_at)))::bigint ELSE p.image_url END`;
 const SELECT_FIELDS = `p.id, p.name, p.description, p.price, p.old_price, p.wholesale_price, p.wholesale_min, ${IMG_URL_SQL} AS image_url, p.category_id, c.name AS category_name, p.is_active, p.featured, p.stock, p.created_at, p.updated_at`;
 
@@ -88,9 +78,6 @@ function cleanBody(b) {
   return { v: { name, description: String(b.description || '').trim() || null, price, old_price, wholesale_price, wholesale_min, stock, featured: !!b.featured, is_active: b.is_active !== false } };
 }
 
-/* ============================================================
-   AUTENTICACIÓN ADMIN
-   ============================================================ */
 const sha = s => crypto.createHash('sha256').update(String(s)).digest();
 const adminToken = () => crypto.createHmac('sha256', ADMIN_PASSWORD + '|' + ADMIN_USER).update('catalogo-admin-v2').digest('hex');
 
@@ -114,9 +101,6 @@ app.post('/api/admin/login', (req, res) => {
 app.get('/api/admin/verify', requireAdmin, (req, res) => res.json({ ok: true }));
 app.post('/api/admin/logout', (req, res) => res.json({ ok: true }));
 
-/* ============================================================
-   API PÚBLICA Y SETTINGS
-   ============================================================ */
 app.get('/api/settings', async (req, res) => {
   try {
     const { rows } = await pool.query('SELECT store_name, logo_mime FROM settings WHERE id = 1');
@@ -165,9 +149,6 @@ app.get('/api/products/:id/image', async (req, res) => {
   } catch (err) { res.status(500).end(); }
 });
 
-/* ============================================================
-   API ADMIN (PRODUCTOS Y CATEGORÍAS)
-   ============================================================ */
 app.get('/api/admin/products', requireAdmin, async (req, res) => {
   try {
     const { rows } = await pool.query(`SELECT ${SELECT_FIELDS} FROM products p LEFT JOIN categories c ON c.id = p.category_id ORDER BY p.created_at DESC`);
@@ -239,8 +220,8 @@ app.post('/api/admin/categories', requireAdmin, async (req, res) => {
   try {
     const name = String(req.body.name || '').trim();
     if (!name) return res.status(400).json({ error: 'El nombre es obligatorio' });
-    const { rows } = await pool.query('INSERT INTO categories (name) VALUES ($1) RETURNING id', [name]);
-    res.status(201).json({ id: rows[0].id });
+    const { rows } = await pool.query('INSERT INTO categories (name) VALUES ($1) RETURNING id, name', [name]);
+    res.status(201).json(rows[0]); // Devolvemos el ID y Nombre
   } catch (err) {
     if (err.code === '23505') return res.status(400).json({ error: 'Esa categoría ya existe' });
     res.status(500).json({ error: 'Error al crear la categoría' });
@@ -272,9 +253,6 @@ app.delete('/api/admin/categories/:id', requireAdmin, async (req, res) => {
   } catch (err) { res.status(500).json({ error: 'Error al eliminar la categoría' }); }
 });
 
-/* ============================================================
-   API ADMIN (SETTINGS/LOGO)
-   ============================================================ */
 app.get('/api/admin/settings', requireAdmin, async (req, res) => {
   try {
     const { rows } = await pool.query('SELECT store_name, logo_mime FROM settings WHERE id = 1');
@@ -308,9 +286,6 @@ app.put('/api/admin/settings', requireAdmin, async (req, res) => {
   } catch (err) { res.status(400).json({ error: err.message || 'No se pudo guardar' }); }
 });
 
-/* ============================================================
-   RUTAS FINALES
-   ============================================================ */
 app.use('/api', (req, res) => res.status(404).json({ error: 'No encontrado' }));
 app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
 app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
