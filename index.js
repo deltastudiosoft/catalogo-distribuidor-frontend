@@ -16,7 +16,7 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.use(express.static(path.join(__dirname, 'public')));
 
 /* ============================================================
-   ESQUEMA
+   ESQUEMA (Se agrega la tabla settings)
    ============================================================ */
 async function ensureSchema() {
   await pool.query(`CREATE TABLE IF NOT EXISTS categories (id SERIAL PRIMARY KEY, name VARCHAR(100) NOT NULL UNIQUE)`);
@@ -25,6 +25,17 @@ async function ensureSchema() {
     image_url TEXT, category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL, is_active BOOLEAN DEFAULT true, stock INTEGER DEFAULT 0,
     created_at TIMESTAMP DEFAULT NOW(), updated_at TIMESTAMP DEFAULT NOW()
   )`);
+  
+  // NUEVA TABLA PARA EL LOGO Y NOMBRE
+  await pool.query(`CREATE TABLE IF NOT EXISTS settings (
+    id INTEGER PRIMARY KEY DEFAULT 1,
+    store_name VARCHAR(100) DEFAULT 'Distribuidora',
+    logo_data BYTEA,
+    logo_mime TEXT,
+    updated_at TIMESTAMP DEFAULT NOW()
+  )`);
+  await pool.query(`INSERT INTO settings (id) VALUES (1) ON CONFLICT DO NOTHING`);
+
   const alters = [
     'ALTER TABLE products ADD COLUMN IF NOT EXISTS old_price NUMERIC(10,2)',
     'ALTER TABLE products ADD COLUMN IF NOT EXISTS wholesale_price NUMERIC(10,2)',
@@ -105,8 +116,29 @@ app.get('/api/admin/verify', requireAdmin, (req, res) => res.json({ ok: true }))
 app.post('/api/admin/logout', (req, res) => res.json({ ok: true }));
 
 /* ============================================================
-   API PÚBLICA
+   API PÚBLICA Y SETTINGS
    ============================================================ */
+app.get('/api/settings', async (req, res) => {
+  try {
+    const { rows } = await pool.query('SELECT store_name, logo_mime FROM settings WHERE id = 1');
+    const r = rows[0] || {};
+    res.json({
+      store_name: r.store_name || 'Distribuidora',
+      logo_url: r.logo_mime ? `/api/settings/logo?v=${Date.now()}` : null
+    });
+  } catch (err) { res.status(500).json({ error: 'Error interno' }); }
+});
+
+app.get('/api/settings/logo', async (req, res) => {
+  try {
+    const { rows } = await pool.query('SELECT logo_data, logo_mime FROM settings WHERE id = 1');
+    if (!rows[0] || !rows[0].logo_data) return res.status(404).end();
+    res.set('Content-Type', rows[0].logo_mime || 'image/png');
+    res.set('Cache-Control', 'public, max-age=31536000, immutable');
+    res.send(rows[0].logo_data);
+  } catch (err) { res.status(500).end(); }
+});
+
 app.get('/api/products', async (req, res) => {
   const { search } = req.query;
   const params = [];
@@ -135,7 +167,7 @@ app.get('/api/products/:id/image', async (req, res) => {
 });
 
 /* ============================================================
-   API ADMIN (PRODUCTOS)
+   API ADMIN (PRODUCTOS Y CATEGORÍAS)
    ============================================================ */
 app.get('/api/admin/products', requireAdmin, async (req, res) => {
   try {
@@ -197,9 +229,6 @@ app.delete('/api/admin/products/:id', requireAdmin, async (req, res) => {
   } catch (err) { res.status(500).json({ error: 'No se pudo eliminar' }); }
 });
 
-/* ============================================================
-   API ADMIN (CATEGORÍAS)
-   ============================================================ */
 app.get('/api/admin/categories', requireAdmin, async (req, res) => {
   try {
     const { rows } = await pool.query('SELECT id, name FROM categories ORDER BY name');
@@ -242,6 +271,42 @@ app.delete('/api/admin/categories/:id', requireAdmin, async (req, res) => {
     await pool.query('DELETE FROM categories WHERE id = $1', [id]);
     res.json({ ok: true });
   } catch (err) { res.status(500).json({ error: 'Error al eliminar la categoría' }); }
+});
+
+/* ============================================================
+   API ADMIN (SETTINGS/LOGO)
+   ============================================================ */
+app.get('/api/admin/settings', requireAdmin, async (req, res) => {
+  try {
+    const { rows } = await pool.query('SELECT store_name, logo_mime FROM settings WHERE id = 1');
+    const r = rows[0] || {};
+    res.json({
+      store_name: r.store_name || 'Distribuidora',
+      logo_url: r.logo_mime ? `/api/settings/logo?v=${Date.now()}` : null
+    });
+  } catch (err) { res.status(500).json({ error: 'Error interno' }); }
+});
+
+app.put('/api/admin/settings', requireAdmin, async (req, res) => {
+  try {
+    const store_name = String(req.body.store_name || '').trim();
+    if (!store_name) return res.status(400).json({ error: 'El nombre es obligatorio' });
+
+    const img = parseImage(req.body.logo_data);
+
+    let sets = ['store_name=$1', 'updated_at=NOW()'];
+    let vals = [store_name];
+
+    if (img) {
+      vals.push(img.buf); sets.push(`logo_data=$${vals.length}`);
+      vals.push(img.mime); sets.push(`logo_mime=$${vals.length}`);
+    } else if (req.body.remove_logo) {
+      sets.push('logo_data=NULL', 'logo_mime=NULL');
+    }
+
+    await pool.query(`UPDATE settings SET ${sets.join(', ')} WHERE id = 1`, vals);
+    res.json({ ok: true });
+  } catch (err) { res.status(400).json({ error: err.message || 'No se pudo guardar' }); }
 });
 
 /* ============================================================
