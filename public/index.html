@@ -161,15 +161,15 @@
     inset-x-0 bottom-0 h-[92vh] rounded-t-2xl translate-y-full
     md:inset-auto md:top-1/2 md:left-1/2 md:w-[860px] md:max-w-[94vw] md:h-auto md:max-h-[90vh] md:rounded-2xl md:-translate-x-1/2 md:-translate-y-1/2 md:scale-95 md:opacity-0 md:pointer-events-none">
     
-    <!-- Botón X flotante sólido -->
-    <div class="absolute top-0 right-0 p-3 z-[60]">
-      <button onclick="closeAll()" class="p-2.5 bg-white border border-gray-200 rounded-full shadow-lg text-gray-700 hover:text-red-500 hover:bg-gray-50 transition-transform active:scale-90" aria-label="Cerrar">
+    <!-- Botón X flotante sólido, siempre visible -->
+    <div class="absolute top-2 right-2 md:top-4 md:right-4 z-[60]">
+      <button onclick="closeAll()" class="p-2.5 bg-white border border-gray-200 rounded-full shadow-md text-gray-700 hover:text-red-500 hover:bg-gray-50 transition-transform active:scale-90" aria-label="Cerrar">
         <i data-lucide="x" class="w-6 h-6"></i>
       </button>
     </div>
     
-    <div id="detailBody" class="flex-1 overflow-y-auto"></div>
-    <div id="detailBar" class="p-3 border-t bg-white flex gap-2 pb-[max(12px,env(safe-area-inset-bottom))]"></div>
+    <div id="detailBody" class="flex-1 overflow-y-auto w-full"></div>
+    <div id="detailBar" class="p-3 border-t bg-white flex gap-2 pb-[max(12px,env(safe-area-inset-bottom))] w-full"></div>
   </aside>
 
   <aside id="cartSidebar" class="sheet fixed top-0 right-0 h-full w-full max-w-md bg-gray-50 shadow-2xl z-50 flex flex-col translate-x-full">
@@ -470,12 +470,15 @@ function renderDetail() {
 
   $('detailBody').innerHTML = `
     <div class="md:grid md:grid-cols-2">
-      <div class="md:p-5 pt-12 md:pt-5 px-0 md:px-0">
-        ${media(p, 'w-full max-h-[300px] md:max-h-none md:aspect-square md:rounded-xl [&>span]:text-8xl object-contain bg-white', gallery[detailImg])}
+      <div class="md:p-5 pt-12 md:pt-5 px-0 md:px-0 relative">
+        <!-- La imagen ahora está limitada en altura (max-h) y con object-contain para que no se desborde -->
+        <div class="w-full max-h-[300px] md:max-h-none md:aspect-square md:rounded-xl overflow-hidden bg-white flex items-center justify-center">
+            <img src="${esc(gallery[detailImg] || 'https://via.placeholder.com/400')}" class="w-full h-full object-contain" onerror="this.src='https://via.placeholder.com/400'">
+        </div>
         ${gallery.length > 1 ? `<div class="flex gap-2 p-3 md:px-0 overflow-x-auto no-scrollbar">${gallery.map((g, i) => `
           <button onclick="detailImg=${i};renderDetail()" class="w-14 h-14 rounded-lg overflow-hidden border-2 shrink-0 ${i === detailImg ? 'border-brand-500' : 'border-transparent'}"><img src="${esc(g)}" class="w-full h-full object-cover" onerror="this.remove()"></button>`).join('')}</div>` : ''}
       </div>
-      <div class="p-4 md:p-5 md:pl-0">
+      <div class="p-4 md:p-5 md:pl-0 overflow-hidden w-full">
         <p class="text-xs text-gray-500">${esc(p.category_name)}</p>
         <h2 class="text-lg md:text-xl font-bold leading-snug mt-0.5 pr-8">${esc(p.name)}</h2>
         
