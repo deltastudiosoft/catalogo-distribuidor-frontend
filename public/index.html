@@ -156,15 +156,14 @@
     <div id="catSheetList" class="p-3 overflow-y-auto grid grid-cols-3 gap-3"></div>
   </aside>
 
-  <!-- VENTANA DE DETALLE CORREGIDA -->
+  <!-- VENTANA DE DETALLE (X más grande y visible) -->
   <aside id="detail" class="sheet fixed z-50 bg-white shadow-2xl flex flex-col
     inset-x-0 bottom-0 h-[92vh] rounded-t-2xl translate-y-full
     md:inset-auto md:top-1/2 md:left-1/2 md:w-[860px] md:max-w-[94vw] md:h-auto md:max-h-[90vh] md:rounded-2xl md:-translate-x-1/2 md:-translate-y-1/2 md:scale-95 md:opacity-0 md:pointer-events-none overflow-hidden">
     
-    <!-- Botón X Flotante -->
-    <div class="absolute top-4 right-4 z-[60]">
-      <button onclick="closeAll()" class="p-2.5 bg-white border border-gray-200 rounded-full shadow-md text-gray-700 hover:text-red-500 hover:bg-gray-50 transition-transform active:scale-90" aria-label="Cerrar">
-        <i data-lucide="x" class="w-5 h-5 md:w-6 md:h-6"></i>
+    <div class="absolute top-3 right-3 z-[60]">
+      <button onclick="closeAll()" class="p-3 bg-white border border-gray-200 rounded-full shadow-lg text-gray-800 hover:text-red-500 hover:bg-gray-50 transition-transform active:scale-90" aria-label="Cerrar">
+        <i data-lucide="x" class="w-6 h-6 md:w-7 md:h-7"></i>
       </button>
     </div>
     
@@ -175,7 +174,7 @@
   <aside id="cartSidebar" class="sheet fixed top-0 right-0 h-full w-full max-w-md bg-gray-50 shadow-2xl z-50 flex flex-col translate-x-full">
     <div class="p-4 bg-white border-b flex items-center justify-between">
       <h2 class="font-bold flex items-center gap-2"><i data-lucide="shopping-cart" class="w-5 h-5 text-brand-500"></i>Tu carrito <span id="cartTitleCount" class="text-gray-400 font-normal text-sm"></span></h2>
-      <button onclick="closeAll()" class="p-1.5 rounded-full hover:bg-gray-100" aria-label="Cerrar"><i data-lucide="x" class="w-5 h-5"></i></button>
+      <button onclick="closeAll()" class="p-2 rounded-full hover:bg-gray-100" aria-label="Cerrar"><i data-lucide="x" class="w-6 h-6"></i></button>
     </div>
     <div id="cartItems" class="flex-1 overflow-y-auto p-3 space-y-2.5"></div>
     <div id="cartFooter" class="bg-white border-t p-4 space-y-3 pb-[max(16px,env(safe-area-inset-bottom))]">
@@ -471,7 +470,6 @@ function renderDetail() {
   $('detailBody').innerHTML = `
     <div class="md:grid md:grid-cols-2 w-full h-full">
       
-      <!-- COLUMNA DE LA IMAGEN (Ajustada para que no se desborde) -->
       <div class="md:p-5 pt-12 md:pt-5 px-4 md:px-0 relative flex flex-col items-center bg-white border-b md:border-b-0 border-gray-100">
         <div class="w-full h-[250px] md:h-full md:aspect-square md:rounded-xl overflow-hidden flex items-center justify-center bg-white border border-gray-100 relative">
             <img src="${esc(gallery[detailImg] || 'https://via.placeholder.com/400')}" class="w-full h-full object-contain p-2" onerror="this.src='https://via.placeholder.com/400'">
@@ -480,7 +478,6 @@ function renderDetail() {
           <button onclick="detailImg=${i};renderDetail()" class="w-14 h-14 rounded-lg overflow-hidden border-2 shrink-0 ${i === detailImg ? 'border-brand-500' : 'border-transparent'}"><img src="${esc(g)}" class="w-full h-full object-cover" onerror="this.remove()"></button>`).join('')}</div>` : ''}
       </div>
 
-      <!-- COLUMNA DE INFO (Ajustada con overflow-hidden) -->
       <div class="p-4 md:p-5 md:pl-0 overflow-hidden w-full flex flex-col">
         <p class="text-xs text-gray-500">${esc(p.category_name)}</p>
         <h2 class="text-lg md:text-xl font-bold leading-snug mt-0.5 pr-8">${esc(p.name)}</h2>
@@ -561,7 +558,16 @@ function addToCart(id, qty = 1, silent = false, btn = null) {
 
 function changeQty(id, c) {
   const it = cart.find(i => i.id === id); if (!it) return;
-  it.qty += c; if (it.qty <= 0) cart = cart.filter(i => i.id !== id);
+  const p = prod(id);
+  
+  if (c > 0 && isWs(p, it.qty)) {
+    // Si ya está en modo mayoreo, sumar o restar debe ser en bloques exactos del mínimo
+    it.qty += (c * p.wholesale_min); 
+  } else {
+    it.qty += c; 
+  }
+  
+  if (it.qty <= 0) cart = cart.filter(i => i.id !== id);
   saveCart();
 }
 function removeItem(id) { cart = cart.filter(i => i.id !== id); saveCart(); }
@@ -592,11 +598,11 @@ function renderCart() {
     const p = prod(i.id), wsNow = isWs(p, i.qty), up = unitPrice(p, i.qty);
     
     const priceTag = wsNow 
-      ? `<span class="inline-block bg-emerald-100 text-emerald-700 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase mt-0.5">Al por Mayor</span>`
+      ? `<span class="inline-block bg-emerald-100 text-emerald-700 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase mt-0.5">Caja</span>`
       : hasWs(p) ? `<span class="inline-block bg-gray-100 text-gray-500 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase mt-0.5">Unidad</span>` : '';
 
     const hint = wsNow
-      ? `<span class="text-emerald-600 font-semibold text-[11px]">¡Precio al por mayor aplicado!</span>`
+      ? `<span class="text-emerald-600 font-semibold text-[11px]">¡Precio al por mayor!</span>`
       : hasWs(p) ? `<span class="text-emerald-600 text-[11px]">Lleva ${p.wholesale_min} y paga ${money(p.wholesale_price)} c/u</span>` : '';
 
     return `<div class="flex gap-3 bg-white p-2.5 rounded-xl shadow-sm">
@@ -627,6 +633,7 @@ function renderCart() {
   icons();
 }
 
+// LÓGICA MEJORADA DEL MENSAJE DE WHATSAPP
 function sendWhatsApp() {
   if (!cart.length) return;
   const name = $('custName').value.trim();
@@ -637,18 +644,29 @@ function sendWhatsApp() {
     
     if (isWs(p, i.qty)) {
       const cajas = i.qty / p.wholesale_min;
-      const cajasTexto = Number.isInteger(cajas) ? cajas : cajas.toFixed(1);
-      m += `• ${cajasTexto} Caja(s) de ${p.name} (${i.qty} u.) [MAYOR] - ${money(lineTotal(i))}\n`;
+      // Si son 12 y el mínimo es 6, dirá "2 Cajas". Si son 18, "3 Cajas".
+      const cajasTexto = Number.isInteger(cajas) ? cajas : (cajas).toFixed(1); 
+      m += `• ${cajasTexto} Caja(s) de ${p.name} - Total: ${money(lineTotal(i))}\n`;
     } else {
-      m += `• ${i.qty}x ${p.name} [UNIDAD] - ${money(lineTotal(i))}\n`;
+      m += `• ${i.qty} Unidad(es) de ${p.name} - Total: ${money(lineTotal(i))}\n`;
     }
   });
   
   m += `\n*Total del pedido: ${money(cartTotal())}*`;
-  if (name) m += `\n\nNombre: ${name}`;
+  if (name) m += `\n\nA nombre de: ${name}`;
   m += `\n\nQuedo a la espera de la confirmación. ¡Gracias!`;
   window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(m)}`, '_blank');
 }
+
+// LÓGICA PARA EL BOTÓN "ATRÁS" DEL CELULAR
+history.pushState({ panel: null }, '');
+window.addEventListener('popstate', (e) => {
+  if (openPanel) {
+    closeAll();
+    // Volvemos a empujar el estado para que el usuario no salga de la página si presiona atrás de nuevo sin abrir nada.
+    history.pushState({ panel: null }, '');
+  }
+});
 
 function toast(msg) {
   const el = document.createElement('div');
