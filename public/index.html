@@ -162,7 +162,7 @@
     md:inset-auto md:top-1/2 md:left-1/2 md:w-[860px] md:max-w-[94vw] md:h-auto md:max-h-[90vh] md:rounded-2xl md:-translate-x-1/2 md:-translate-y-1/2 md:scale-95 md:opacity-0 md:pointer-events-none overflow-hidden">
     
     <!-- Botón X Flotante -->
-    <div class="absolute top-3 right-3 z-[60]">
+    <div class="absolute top-4 right-4 z-[60]">
       <button onclick="closeAll()" class="p-2.5 bg-white border border-gray-200 rounded-full shadow-md text-gray-700 hover:text-red-500 hover:bg-gray-50 transition-transform active:scale-90" aria-label="Cerrar">
         <i data-lucide="x" class="w-5 h-5 md:w-6 md:h-6"></i>
       </button>
@@ -469,16 +469,19 @@ function renderDetail() {
   `;
 
   $('detailBody').innerHTML = `
-    <div class="md:grid md:grid-cols-2 w-full">
+    <div class="md:grid md:grid-cols-2 w-full h-full">
+      
+      <!-- COLUMNA DE LA IMAGEN (Ajustada para que no se desborde) -->
       <div class="md:p-5 pt-12 md:pt-5 px-4 md:px-0 relative flex flex-col items-center bg-white border-b md:border-b-0 border-gray-100">
-        <!-- La imagen ahora está limitada en altura y centrada para que no se desborde -->
-        <div class="w-full max-h-[300px] md:max-h-none md:aspect-square md:rounded-xl overflow-hidden flex items-center justify-center bg-gray-50 border border-gray-100">
-            <img src="${esc(gallery[detailImg] || 'https://via.placeholder.com/400')}" class="w-full h-full object-contain" onerror="this.src='https://via.placeholder.com/400'">
+        <div class="w-full h-[250px] md:h-full md:aspect-square md:rounded-xl overflow-hidden flex items-center justify-center bg-white border border-gray-100 relative">
+            <img src="${esc(gallery[detailImg] || 'https://via.placeholder.com/400')}" class="w-full h-full object-contain p-2" onerror="this.src='https://via.placeholder.com/400'">
         </div>
         ${gallery.length > 1 ? `<div class="flex gap-2 mt-3 w-full overflow-x-auto no-scrollbar">${gallery.map((g, i) => `
           <button onclick="detailImg=${i};renderDetail()" class="w-14 h-14 rounded-lg overflow-hidden border-2 shrink-0 ${i === detailImg ? 'border-brand-500' : 'border-transparent'}"><img src="${esc(g)}" class="w-full h-full object-cover" onerror="this.remove()"></button>`).join('')}</div>` : ''}
       </div>
-      <div class="p-4 md:p-5 md:pl-0 overflow-hidden w-full">
+
+      <!-- COLUMNA DE INFO (Ajustada con overflow-hidden) -->
+      <div class="p-4 md:p-5 md:pl-0 overflow-hidden w-full flex flex-col">
         <p class="text-xs text-gray-500">${esc(p.category_name)}</p>
         <h2 class="text-lg md:text-xl font-bold leading-snug mt-0.5 pr-8">${esc(p.name)}</h2>
         
@@ -507,7 +510,8 @@ function renderDetail() {
         <div class="mt-4"><h3 class="font-semibold text-sm mb-1">Descripción</h3><p class="text-sm text-gray-600 leading-relaxed whitespace-pre-line">${esc(p.description || 'Sin especificaciones')}</p></div>
       </div>
     </div>
-    ${related.length ? `<div class="p-4 md:px-5 border-t"><h3 class="font-bold text-sm mb-3">También te puede interesar</h3>
+    
+    ${related.length ? `<div class="p-4 md:px-5 border-t mt-auto"><h3 class="font-bold text-sm mb-3">También te puede interesar</h3>
       <div class="flex gap-3 overflow-x-auto no-scrollbar">${related.map(r => `
         <div onclick="openDetail(${r.id})" class="min-w-[110px] w-[110px] cursor-pointer">${media(r, 'h-28 rounded-lg')}
           <p class="text-xs mt-1 clamp2">${esc(r.name)}</p><p class="text-sm font-bold text-deal-500">${money(r.price)}</p></div>`).join('')}</div></div>` : ''}`;
