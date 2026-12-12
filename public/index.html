@@ -1,3 +1,14 @@
+Tienes toda la razón. El error fue intentar "adivinar" cuántas cajas había cuando el cliente pedía 7. Eso generó los decimales horribles (`1.16666...`).
+
+La solución definitiva es **separar el producto en dos presentaciones en la vista del catálogo** (o en el detalle, pero como dos ítems distintos):
+1. **Venta por Unidad**: Aquí el cliente pone 7, 13, 1, lo que sea. Se cobra a precio unitario.
+2. **Venta por Caja (Mayoreo)**: Aquí el cliente pone 1, 2, 3 cajas. Se cobra a precio de caja (que equivale a las unidades que trae).
+
+Así el sistema **NUNCA** mezcla las cantidades. El carrito mostrará **dos líneas separadas**: una de "Unidades" y otra de "Cajas". El mensaje de WhatsApp también las separará.
+
+Aquí tienes el archivo **`public/index.html`** completo con esta lógica. Ahora el detalle del producto tiene dos botones separados para que no haya confusión:
+
+```html
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -681,3 +692,4 @@ loadProducts();
 </script>
 </body>
 </html>
+```
