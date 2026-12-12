@@ -203,7 +203,7 @@ const LS = {
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
 };
 let products = [];
-let cart = LS.get('cart_v4', []);
+let cart = LS.get('cart_v5', []); // Cambiado a v5 para limpiar el carrito viejo que tenía decimales
 let F = { cat:'Todos', q:'', sort:'rel', offerOnly:false };
 let visible = CONFIG.pageSize;
 let openPanel = null;
@@ -527,13 +527,38 @@ function buyNow(id, units) { addToCart(id, units, true); closeAll(); setTimeout(
 
 function addToCart(id, qty = 1, silent = false, btn = null) {
   const p = prod(id); if (!p) return;
-  const ex = cart.find(i => i.id === id);
   
-  if (ex) ex.qty += qty; else cart.push({ id, qty });
+  // LÓGICA DE SEPARACIÓN
+  // Si el producto tiene precio de mayoreo y la cantidad es mayor o igual al mínimo
+  if (hasWs(p) && qty >= p.wholesale_min) {
+    const cajasExactas = Math.floor(qty / p.wholesale_min);
+    const sobrante = qty % p.wholesale_min;
+    
+    // Agregar cajas al carrito
+    if (cajasExactas > 0) {
+      const exCaja = cart.find(i => i.id === id && i.type === 'wholesale');
+      const newQty = cajasExactas * p.wholesale_min;
+      if (exCaja) exCaja.qty += newQty; 
+      else cart.push({ id, qty: newQty, type: 'wholesale' });
+    }
+    
+    // Agregar sobrante (unidades sueltas)
+    if (sobrante > 0) {
+      const exUnit = cart.find(i => i.id === id && i.type === 'unit');
+      if (exUnit) exUnit.qty += sobrante; 
+      else cart.push({ id, qty: sobrante, type: 'unit' });
+    }
+  } else {
+    // Si no llega al mínimo o no tiene mayoreo, es por unidad
+    const exUnit = cart.find(i => i.id === id && i.type === 'unit');
+    if (exUnit) exUnit.qty += qty; 
+    else cart.push({ id, qty, type: 'unit' });
+  }
+
   saveCart();
   
   if (!silent) {
-    toast(isWs(p, ex ? ex.qty : qty) ? `✓ ${p.name} agregado` : `✓ ${p.name} agregado`);
+    toast(isWs(p, qty) ? `✓ ${p.name} agregado` : `✓ ${p.name} agregado`);
     
     if (btn) {
       const plus = btn.querySelector('.btn-plus-icon');
@@ -556,25 +581,24 @@ function addToCart(id, qty = 1, silent = false, btn = null) {
   document.querySelectorAll('#cartCountH,#cartCountM').forEach(el => { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); });
 }
 
-function changeQty(id, c) {
-  const it = cart.find(i => i.id === id); if (!it) return;
+function changeQty(id, type, c) {
+  const it = cart.find(i => i.id === id && i.type === type); 
+  if (!it) return;
   const p = prod(id);
   
-  if (isWs(p, it.qty)) {
-    // Si estamos por mayor, el botón debe sumar/restar de 1 en 1 CAJA (ej. 100 unidades)
+  if (type === 'wholesale') {
     it.qty += (c * p.wholesale_min); 
   } else {
-    // Si estamos por unidad, suma/resta de 1 en 1.
     it.qty += c; 
   }
   
-  if (it.qty <= 0) cart = cart.filter(i => i.id !== id);
+  if (it.qty <= 0) cart = cart.filter(i => !(i.id === id && i.type === type));
   saveCart();
 }
-function removeItem(id) { cart = cart.filter(i => i.id !== id); saveCart(); }
+function removeItem(id, type) { cart = cart.filter(i => !(i.id === id && i.type === type)); saveCart(); }
 function clearCart() { cart = []; saveCart(); }
-function saveCart() { LS.set('cart_v4', cart); updateBadges(); renderCart(); }
-const lineTotal = i => { const p = prod(i.id); return unitPrice(p, i.qty) * i.qty; };
+function saveCart() { LS.set('cart_v5', cart); updateBadges(); renderCart(); }
+const lineTotal = i => { const p = prod(i.id); return (i.type === 'wholesale' ? p.wholesale_price : p.price) * i.qty; };
 const cartTotal = () => cart.reduce((a, i) => a + lineTotal(i), 0);
 
 function updateBadges() {
@@ -596,37 +620,34 @@ function renderCart() {
   }
   
   $('cartItems').innerHTML = cart.map(i => {
-    const p = prod(i.id), wsNow = isWs(p, i.qty), up = unitPrice(p, i.qty);
+    const p = prod(i.id);
+    const isWhole = i.type === 'wholesale';
+    const up = isWhole ? p.wholesale_price : p.price;
     
-    const priceTag = wsNow 
+    const priceTag = isWhole 
       ? `<span class="inline-block bg-emerald-100 text-emerald-700 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase mt-0.5">Caja</span>`
       : hasWs(p) ? `<span class="inline-block bg-gray-100 text-gray-500 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase mt-0.5">Unidad</span>` : '';
 
-    const hint = wsNow
-      ? `<span class="text-emerald-600 font-semibold text-[11px]">¡Precio al por mayor!</span>`
-      : hasWs(p) ? `<span class="text-emerald-600 text-[11px]">Lleva ${p.wholesale_min} y paga ${money(p.wholesale_price)} c/u</span>` : '';
-
-    const qtyDisplay = wsNow ? `${i.qty / p.wholesale_min}` : i.qty;
-    const unitLabel = wsNow ? 'Caja(s)' : 'u.';
+    const qtyDisplay = isWhole ? `${i.qty / p.wholesale_min}` : i.qty;
+    const unitLabel = isWhole ? 'Caja(s)' : 'u.';
 
     return `<div class="flex gap-3 bg-white p-2.5 rounded-xl shadow-sm">
       <div class="w-20 h-20 rounded-lg overflow-hidden shrink-0 cursor-pointer" onclick="openDetail(${p.id})">${media(p, 'w-full h-full [&>span]:text-3xl')}</div>
       <div class="flex-1 min-w-0 flex flex-col">
         <div class="flex justify-between gap-2">
           <h4 class="text-sm font-semibold clamp2 leading-snug">${esc(p.name)}</h4>
-          <button onclick="removeItem(${p.id})" class="text-gray-400 hover:text-deal-500 -mt-0.5" aria-label="Quitar"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+          <button onclick="removeItem(${p.id}, '${i.type}')" class="text-gray-400 hover:text-deal-500 -mt-0.5" aria-label="Quitar"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
         </div>
         <div class="flex items-center gap-1">
           <p class="text-xs text-gray-500">${money(up)} c/u</p>
           ${priceTag}
         </div>
-        ${hint ? `<p class="mt-0.5">${hint}</p>` : ''}
         <div class="flex items-center justify-between mt-auto pt-1.5">
           <span class="font-bold text-deal-500">${money(lineTotal(i))}</span>
           <div class="flex items-center bg-gray-100 rounded-lg">
-            <button onclick="changeQty(${p.id},-1)" class="w-8 h-8 flex items-center justify-center"><i data-lucide="minus" class="w-3.5 h-3.5"></i></button>
+            <button onclick="changeQty(${p.id}, '${i.type}', -1)" class="w-8 h-8 flex items-center justify-center"><i data-lucide="minus" class="w-3.5 h-3.5"></i></button>
             <span class="w-14 text-center text-sm font-semibold">${qtyDisplay} <span class="text-[10px] text-gray-500">${unitLabel}</span></span>
-            <button onclick="changeQty(${p.id},1)" class="w-8 h-8 flex items-center justify-center"><i data-lucide="plus" class="w-3.5 h-3.5"></i></button>
+            <button onclick="changeQty(${p.id}, '${i.type}', 1)" class="w-8 h-8 flex items-center justify-center"><i data-lucide="plus" class="w-3.5 h-3.5"></i></button>
           </div>
         </div>
       </div>
@@ -637,7 +658,6 @@ function renderCart() {
   icons();
 }
 
-// LÓGICA MEJORADA DEL MENSAJE DE WHATSAPP
 function sendWhatsApp() {
   if (!cart.length) return;
   const name = $('custName').value.trim();
@@ -645,8 +665,9 @@ function sendWhatsApp() {
   
   cart.forEach(i => {
     const p = prod(i.id);
+    const isWhole = i.type === 'wholesale';
     
-    if (isWs(p, i.qty)) {
+    if (isWhole) {
       const cajas = i.qty / p.wholesale_min;
       m += `• ${cajas} Caja(s) de ${p.name} (${i.qty} unidades) - Total: ${money(lineTotal(i))}\n`;
     } else {
@@ -660,7 +681,6 @@ function sendWhatsApp() {
   window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(m)}`, '_blank');
 }
 
-// LÓGICA PARA EL BOTÓN "ATRÁS" DEL CELULAR
 history.pushState({ panel: null }, '');
 window.addEventListener('popstate', (e) => {
   if (openPanel) {
@@ -680,5 +700,4 @@ loadSettings();
 loadProducts();
 </script>
 </body>
-</html>   
- 
+</html>
