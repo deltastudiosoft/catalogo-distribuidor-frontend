@@ -221,7 +221,7 @@ app.post('/api/admin/categories', requireAdmin, async (req, res) => {
     const name = String(req.body.name || '').trim();
     if (!name) return res.status(400).json({ error: 'El nombre es obligatorio' });
     const { rows } = await pool.query('INSERT INTO categories (name) VALUES ($1) RETURNING id, name', [name]);
-    res.status(201).json(rows[0]); // Devolvemos el ID y Nombre
+    res.status(201).json(rows[0]); 
   } catch (err) {
     if (err.code === '23505') return res.status(400).json({ error: 'Esa categoría ya existe' });
     res.status(500).json({ error: 'Error al crear la categoría' });

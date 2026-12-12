@@ -158,7 +158,6 @@
             <select id="f_cat" required class="flex-1 h-11 px-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white text-sm">
               <option value="">Selecciona una...</option>
             </select>
-            <!-- BOTÓN PARA CREAR CATEGORÍA DIRECTAMENTE -->
             <button type="button" onclick="promptNewCategory()" class="h-11 px-3 shrink-0 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold flex items-center justify-center" title="Nueva Categoría">
               +
             </button>
@@ -242,7 +241,7 @@
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const money = n => 'C$' + Number(n).toFixed(2);
+const money = n => 'C$' + Math.round(Number(n));
 
 let token = localStorage.getItem('adm_token') || '';
 let products = [], categories = [], settings = {};
@@ -383,7 +382,7 @@ async function promptNewCategory() {
     const res = await api('/api/admin/categories', { method: 'POST', body: JSON.stringify({ name: name.trim() }) });
     toast('✓ Categoría creada');
     await loadData();
-    $('f_cat').value = res.id; // Seleccionar automáticamente la nueva
+    $('f_cat').value = res.id;
   } catch (err) { toast(err.message); }
 }
 
@@ -474,7 +473,6 @@ function openFormProduct(id) {
   $('f_active').checked = p ? !!p.is_active : true;
   setPreview(p?.image_url || null);
   
-  // Resetear botón guardar
   $('saveBtn').disabled = false;
   $('saveBtn').className = 'flex-1 h-11 rounded-lg bg-brand-500 hover:bg-emerald-600 text-white font-bold disabled:opacity-60 text-sm transition-colors flex justify-center items-center gap-2';
   $('saveBtnText').textContent = 'Guardar';
