@@ -156,15 +156,15 @@
     <div id="catSheetList" class="p-3 overflow-y-auto grid grid-cols-3 gap-3"></div>
   </aside>
 
-  <!-- VENTANA DE DETALLE -->
+  <!-- VENTANA DE DETALLE CORREGIDA -->
   <aside id="detail" class="sheet fixed z-50 bg-white shadow-2xl flex flex-col
     inset-x-0 bottom-0 h-[92vh] rounded-t-2xl translate-y-full
-    md:inset-auto md:top-1/2 md:left-1/2 md:w-[860px] md:max-w-[94vw] md:h-auto md:max-h-[90vh] md:rounded-2xl md:-translate-x-1/2 md:-translate-y-1/2 md:scale-95 md:opacity-0 md:pointer-events-none">
+    md:inset-auto md:top-1/2 md:left-1/2 md:w-[860px] md:max-w-[94vw] md:h-auto md:max-h-[90vh] md:rounded-2xl md:-translate-x-1/2 md:-translate-y-1/2 md:scale-95 md:opacity-0 md:pointer-events-none overflow-hidden">
     
-    <!-- Botón X flotante sólido, siempre visible -->
-    <div class="absolute top-2 right-2 md:top-4 md:right-4 z-[60]">
+    <!-- Botón X Flotante -->
+    <div class="absolute top-3 right-3 z-[60]">
       <button onclick="closeAll()" class="p-2.5 bg-white border border-gray-200 rounded-full shadow-md text-gray-700 hover:text-red-500 hover:bg-gray-50 transition-transform active:scale-90" aria-label="Cerrar">
-        <i data-lucide="x" class="w-6 h-6"></i>
+        <i data-lucide="x" class="w-5 h-5 md:w-6 md:h-6"></i>
       </button>
     </div>
     
@@ -469,13 +469,13 @@ function renderDetail() {
   `;
 
   $('detailBody').innerHTML = `
-    <div class="md:grid md:grid-cols-2">
-      <div class="md:p-5 pt-12 md:pt-5 px-0 md:px-0 relative">
-        <!-- La imagen ahora está limitada en altura (max-h) y con object-contain para que no se desborde -->
-        <div class="w-full max-h-[300px] md:max-h-none md:aspect-square md:rounded-xl overflow-hidden bg-white flex items-center justify-center">
+    <div class="md:grid md:grid-cols-2 w-full">
+      <div class="md:p-5 pt-12 md:pt-5 px-4 md:px-0 relative flex flex-col items-center bg-white border-b md:border-b-0 border-gray-100">
+        <!-- La imagen ahora está limitada en altura y centrada para que no se desborde -->
+        <div class="w-full max-h-[300px] md:max-h-none md:aspect-square md:rounded-xl overflow-hidden flex items-center justify-center bg-gray-50 border border-gray-100">
             <img src="${esc(gallery[detailImg] || 'https://via.placeholder.com/400')}" class="w-full h-full object-contain" onerror="this.src='https://via.placeholder.com/400'">
         </div>
-        ${gallery.length > 1 ? `<div class="flex gap-2 p-3 md:px-0 overflow-x-auto no-scrollbar">${gallery.map((g, i) => `
+        ${gallery.length > 1 ? `<div class="flex gap-2 mt-3 w-full overflow-x-auto no-scrollbar">${gallery.map((g, i) => `
           <button onclick="detailImg=${i};renderDetail()" class="w-14 h-14 rounded-lg overflow-hidden border-2 shrink-0 ${i === detailImg ? 'border-brand-500' : 'border-transparent'}"><img src="${esc(g)}" class="w-full h-full object-cover" onerror="this.remove()"></button>`).join('')}</div>` : ''}
       </div>
       <div class="p-4 md:p-5 md:pl-0 overflow-hidden w-full">
@@ -487,7 +487,7 @@ function renderDetail() {
 
         <div class="mt-4">
           <span class="text-sm font-semibold mb-2 block">${isWhole ? 'Cantidad de cajas/cajones:' : 'Cantidad de unidades:'}</span>
-          <div class="flex items-center gap-3">
+          <div class="flex items-center gap-3 flex-wrap">
             <div class="flex items-center border rounded-lg w-max shadow-sm bg-white">
               <button onclick="changeQtyDetail(-1)" class="w-10 h-10 flex items-center justify-center text-gray-600 hover:bg-gray-100 rounded-l-lg transition-colors"><i data-lucide="minus" class="w-4 h-4"></i></button>
               <span class="w-10 text-center font-semibold text-lg">${detailQty}</span>
