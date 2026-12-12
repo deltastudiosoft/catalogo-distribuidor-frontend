@@ -443,7 +443,7 @@ function renderDetail() {
     typeSelector = `
       <div class="flex bg-gray-100 p-1 rounded-xl mb-4 mt-2">
         <button onclick="detailType='unit'; detailQty=1; renderDetail();" class="flex-1 py-2 text-sm font-semibold rounded-lg transition-colors ${!isWhole ? 'bg-white shadow text-gray-900' : 'text-gray-500'}">Por Unidad</button>
-        <button onclick="detailType='wholesale'; detailQty=1; renderDetail();" class="flex-1 py-2 text-sm font-semibold rounded-lg transition-colors ${isWhole ? 'bg-emerald-100 text-emerald-800 shadow' : 'text-gray-500'}">Por Mayoreo</button>
+        <button onclick="detailType='wholesale'; detailQty=1; renderDetail();" class="flex-1 py-2 text-sm font-semibold rounded-lg transition-colors ${isWhole ? 'bg-emerald-100 text-emerald-800 shadow' : 'text-gray-500'}">Por Caja / Mayoreo</button>
       </div>
     `;
   }
@@ -452,9 +452,9 @@ function renderDetail() {
     <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex flex-col gap-1 shadow-sm h-[88px] justify-center">
       <div class="flex items-baseline gap-2 flex-wrap">
         <span class="text-3xl font-black text-emerald-700">${money(boxPrice)}</span>
-        <span class="text-[10px] font-bold text-emerald-600 uppercase tracking-wide bg-emerald-100 px-2 py-0.5 rounded">Caja / Cajón</span>
+        <span class="text-[10px] font-bold text-emerald-600 uppercase tracking-wide bg-emerald-100 px-2 py-0.5 rounded">Precio Caja</span>
       </div>
-      <p class="text-sm text-emerald-700 font-semibold">${money(p.wholesale_price)} c/u (${p.wholesale_min} unidades)</p>
+      <p class="text-sm text-emerald-700 font-semibold">${money(p.wholesale_price)} c/u (${p.wholesale_min} unidades por caja)</p>
     </div>
   ` : `
     <div class="bg-gray-50 border border-gray-200 rounded-xl p-3 flex flex-col gap-1 shadow-sm h-[88px] justify-center">
@@ -485,14 +485,14 @@ function renderDetail() {
         ${priceBlock}
 
         <div class="mt-4">
-          <span class="text-sm font-semibold mb-2 block">${isWhole ? 'Cantidad de cajas/cajones:' : 'Cantidad de unidades:'}</span>
+          <span class="text-sm font-semibold mb-2 block">${isWhole ? 'Cantidad de cajas (Cada caja trae ' + p.wholesale_min + ' u.):' : 'Cantidad de unidades:'}</span>
           <div class="flex items-center gap-3 flex-wrap">
             <div class="flex items-center border rounded-lg w-max shadow-sm bg-white">
               <button onclick="changeQtyDetail(-1)" class="w-10 h-10 flex items-center justify-center text-gray-600 hover:bg-gray-100 rounded-l-lg transition-colors"><i data-lucide="minus" class="w-4 h-4"></i></button>
               <span class="w-10 text-center font-semibold text-lg">${detailQty}</span>
               <button onclick="changeQtyDetail(1)" class="w-10 h-10 flex items-center justify-center text-gray-600 hover:bg-gray-100 rounded-r-lg transition-colors"><i data-lucide="plus" class="w-4 h-4"></i></button>
             </div>
-            ${isWhole ? `<span class="text-sm text-emerald-700 bg-emerald-50 border border-emerald-100 px-3 py-1.5 rounded-lg font-medium shadow-sm">Total: <b>${realUnits}</b> u.</span>` : ''}
+            ${isWhole ? `<span class="text-sm text-emerald-700 bg-emerald-50 border border-emerald-100 px-3 py-1.5 rounded-lg font-medium shadow-sm">Total a despachar: <b>${realUnits}</b> u.</span>` : ''}
           </div>
         </div>
 
@@ -528,11 +528,12 @@ function buyNow(id, units) { addToCart(id, units, true); closeAll(); setTimeout(
 function addToCart(id, qty = 1, silent = false, btn = null) {
   const p = prod(id); if (!p) return;
   const ex = cart.find(i => i.id === id);
+  
   if (ex) ex.qty += qty; else cart.push({ id, qty });
   saveCart();
   
   if (!silent) {
-    toast(isWs(p, ex ? ex.qty : qty) ? `✓ ${p.name} agregado (Precio Mayor)` : `✓ ${p.name} agregado (Precio Unidad)`);
+    toast(isWs(p, ex ? ex.qty : qty) ? `✓ ${p.name} agregado` : `✓ ${p.name} agregado`);
     
     if (btn) {
       const plus = btn.querySelector('.btn-plus-icon');
@@ -559,10 +560,11 @@ function changeQty(id, c) {
   const it = cart.find(i => i.id === id); if (!it) return;
   const p = prod(id);
   
-  if (c > 0 && isWs(p, it.qty)) {
-    // Si ya está en modo mayoreo, sumar o restar debe ser en bloques exactos del mínimo
+  if (isWs(p, it.qty)) {
+    // Si estamos por mayor, el botón debe sumar/restar de 1 en 1 CAJA (ej. 100 unidades)
     it.qty += (c * p.wholesale_min); 
   } else {
+    // Si estamos por unidad, suma/resta de 1 en 1.
     it.qty += c; 
   }
   
@@ -604,6 +606,9 @@ function renderCart() {
       ? `<span class="text-emerald-600 font-semibold text-[11px]">¡Precio al por mayor!</span>`
       : hasWs(p) ? `<span class="text-emerald-600 text-[11px]">Lleva ${p.wholesale_min} y paga ${money(p.wholesale_price)} c/u</span>` : '';
 
+    const qtyDisplay = wsNow ? `${i.qty / p.wholesale_min}` : i.qty;
+    const unitLabel = wsNow ? 'Caja(s)' : 'u.';
+
     return `<div class="flex gap-3 bg-white p-2.5 rounded-xl shadow-sm">
       <div class="w-20 h-20 rounded-lg overflow-hidden shrink-0 cursor-pointer" onclick="openDetail(${p.id})">${media(p, 'w-full h-full [&>span]:text-3xl')}</div>
       <div class="flex-1 min-w-0 flex flex-col">
@@ -620,7 +625,7 @@ function renderCart() {
           <span class="font-bold text-deal-500">${money(lineTotal(i))}</span>
           <div class="flex items-center bg-gray-100 rounded-lg">
             <button onclick="changeQty(${p.id},-1)" class="w-8 h-8 flex items-center justify-center"><i data-lucide="minus" class="w-3.5 h-3.5"></i></button>
-            <span class="w-7 text-center text-sm font-semibold">${i.qty}</span>
+            <span class="w-14 text-center text-sm font-semibold">${qtyDisplay} <span class="text-[10px] text-gray-500">${unitLabel}</span></span>
             <button onclick="changeQty(${p.id},1)" class="w-8 h-8 flex items-center justify-center"><i data-lucide="plus" class="w-3.5 h-3.5"></i></button>
           </div>
         </div>
@@ -643,9 +648,7 @@ function sendWhatsApp() {
     
     if (isWs(p, i.qty)) {
       const cajas = i.qty / p.wholesale_min;
-      // Si son 12 y el mínimo es 6, dirá "2 Cajas". Si son 18, "3 Cajas".
-      const cajasTexto = Number.isInteger(cajas) ? cajas : (cajas).toFixed(1); 
-      m += `• ${cajasTexto} Caja(s) de ${p.name} - Total: ${money(lineTotal(i))}\n`;
+      m += `• ${cajas} Caja(s) de ${p.name} (${i.qty} unidades) - Total: ${money(lineTotal(i))}\n`;
     } else {
       m += `• ${i.qty} Unidad(es) de ${p.name} - Total: ${money(lineTotal(i))}\n`;
     }
@@ -662,7 +665,6 @@ history.pushState({ panel: null }, '');
 window.addEventListener('popstate', (e) => {
   if (openPanel) {
     closeAll();
-    // Volvemos a empujar el estado para que el usuario no salga de la página si presiona atrás de nuevo sin abrir nada.
     history.pushState({ panel: null }, '');
   }
 });
