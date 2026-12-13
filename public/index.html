@@ -524,7 +524,6 @@ function changeQtyDetail(c) {
 }
 function buyNow(id, units, type) { addToCart(id, units, true, null, type); closeAll(); setTimeout(toggleCart, 60); }
 
-// Función addToCart optimizada
 function addToCart(id, qty = 1, silent = false, btn = null, forceType = null) {
   const p = prod(id); if (!p) return;
   
@@ -581,13 +580,15 @@ function saveCart() { LS.set('cart_v5', cart); updateBadges(); renderCart(); }
 const lineTotal = i => { const p = prod(i.id); return (i.type === 'wholesale' ? p.wholesale_price : p.price) * i.qty; };
 const cartTotal = () => cart.reduce((a, i) => a + lineTotal(i), 0);
 
+// LOGICA CORREGIDA PARA CONTAR ÍTEMS (LÍNEAS DEL CARRITO) EN VEZ DE UNIDADES
 function updateBadges() {
-  const n = cart.reduce((a, i) => a + i.qty, 0);
+  const n = cart.length; // Cuenta los ítems en el carrito
   ['cartCountH', 'cartCountM'].forEach(id => { const e = $(id); e.textContent = n; e.classList.toggle('hidden', !n); e.classList.toggle('flex', !!n); });
 }
+
 function renderCart() {
   if (!products.length) return;
-  const n = cart.reduce((a, i) => a + i.qty, 0);
+  const n = cart.length; // Cantidad de líneas diferentes en el carrito
   $('cartTitleCount').textContent = n ? `(${n})` : '';
   $('whatsappBtn').disabled = !cart.length;
   $('cartFooter').classList.toggle('hidden', !cart.length);
