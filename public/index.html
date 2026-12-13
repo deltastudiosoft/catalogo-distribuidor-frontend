@@ -365,16 +365,17 @@ function renderList() {
 
 function cardHTML(p) {
   const d = disc(p);
-  const unitBtn = `
-    <button onclick="event.stopPropagation(); addToCart(${p.id}, 1, false, this, 'unit')" class="flex-1 h-9 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold flex items-center justify-center transition-colors">
-      ${money(p.price)} <span class="font-normal ml-1 hidden sm:inline">c/u</span>
-    </button>
-  `;
-  
-  const wsBtn = hasWs(p) ? `
-    <button onclick="event.stopPropagation(); addToCart(${p.id}, ${p.wholesale_min}, false, this, 'wholesale')" class="flex-1 h-9 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold flex items-center justify-center transition-colors">
-      ${money(p.wholesale_price * p.wholesale_min)} <span class="font-normal ml-1 hidden sm:inline">caja</span>
-    </button>
+  const wsPriceBox = hasWs(p) ? `
+    <div class="flex items-center justify-between mt-1.5 p-1.5 bg-emerald-50 border border-emerald-100 rounded-lg">
+      <div class="flex flex-col">
+        <span class="text-[9px] font-bold text-emerald-600 uppercase leading-none mb-0.5">Por Caja (${p.wholesale_min} u.)</span>
+        <span class="text-sm font-black text-emerald-700 leading-none">${money(p.wholesale_price * p.wholesale_min)}</span>
+      </div>
+      <button onclick="event.stopPropagation(); addToCart(${p.id}, ${p.wholesale_min}, false, this, 'wholesale')" class="w-7 h-7 rounded-md bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center shrink-0">
+        <i data-lucide="plus" class="w-4 h-4 btn-plus-icon"></i>
+        <i data-lucide="check" class="w-4 h-4 hidden btn-check-icon check-anim"></i>
+      </button>
+    </div>
   ` : '';
 
   return `
@@ -387,9 +388,21 @@ function cardHTML(p) {
       <h3 class="clamp2 text-[13px] leading-snug min-h-[2.4em] font-semibold">${esc(p.name)}</h3>
       <p class="text-[11px] text-gray-400 mt-0.5">${esc(p.category_name)}</p>
       
-      <div class="flex gap-1 mt-auto pt-2">
-        ${unitBtn}
-        ${wsBtn}
+      <div class="mt-auto pt-2">
+        <!-- Bloque Unidad -->
+        <div class="flex items-center justify-between p-1.5 bg-gray-50 border border-gray-100 rounded-lg">
+          <div class="flex flex-col">
+            <span class="text-[9px] font-bold text-gray-500 uppercase leading-none mb-0.5">Por Unidad</span>
+            <span class="text-sm font-black text-gray-900 leading-none">${money(p.price)}</span>
+          </div>
+          <button onclick="event.stopPropagation(); addToCart(${p.id}, 1, false, this, 'unit')" class="w-7 h-7 rounded-md bg-gray-200 hover:bg-gray-300 text-gray-700 flex items-center justify-center shrink-0">
+            <i data-lucide="plus" class="w-4 h-4 btn-plus-icon"></i>
+            <i data-lucide="check" class="w-4 h-4 hidden btn-check-icon check-anim"></i>
+          </button>
+        </div>
+        
+        <!-- Bloque Caja / Mayoreo -->
+        ${wsPriceBox}
       </div>
     </div>
   </div>`;
