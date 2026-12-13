@@ -156,8 +156,9 @@
     <div id="catSheetList" class="p-3 overflow-y-auto grid grid-cols-3 gap-3"></div>
   </aside>
 
+  <!-- VENTANA DE DETALLE CORREGIDA CON 100dvh -->
   <aside id="detail" class="sheet fixed z-50 bg-white shadow-2xl flex flex-col
-    inset-x-0 bottom-0 h-[92vh] rounded-t-2xl translate-y-full
+    inset-x-0 bottom-0 h-[100dvh] rounded-t-none translate-y-full
     md:inset-auto md:top-1/2 md:left-1/2 md:w-[860px] md:max-w-[94vw] md:h-auto md:max-h-[90vh] md:rounded-2xl md:-translate-x-1/2 md:-translate-y-1/2 md:scale-95 md:opacity-0 md:pointer-events-none overflow-hidden">
     
     <div class="absolute top-3 right-3 z-[60]">
@@ -389,7 +390,6 @@ function cardHTML(p) {
       <p class="text-[11px] text-gray-400 mt-0.5">${esc(p.category_name)}</p>
       
       <div class="mt-auto pt-2">
-        <!-- Bloque Unidad -->
         <div class="flex items-center justify-between p-1.5 bg-gray-50 border border-gray-100 rounded-lg">
           <div class="flex flex-col">
             <span class="text-[9px] font-bold text-gray-500 uppercase leading-none mb-0.5">Por Unidad</span>
@@ -401,7 +401,6 @@ function cardHTML(p) {
           </button>
         </div>
         
-        <!-- Bloque Caja / Mayoreo -->
         ${wsPriceBox}
       </div>
     </div>
