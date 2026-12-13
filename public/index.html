@@ -26,7 +26,7 @@
     @keyframes tin { from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:none} }
     .pop { animation: pop .35s; }
     @keyframes pop { 0%{transform:scale(1)} 50%{transform:scale(1.35)} 100%{transform:scale(1)} }
-    
+
     .check-anim { animation: check .4s ease-in-out forwards; }
     @keyframes check {
       0% { transform: scale(0.5); opacity: 0; }
@@ -156,19 +156,25 @@
     <div id="catSheetList" class="p-3 overflow-y-auto grid grid-cols-3 gap-3"></div>
   </aside>
 
-  <!-- VENTANA DE DETALLE CORREGIDA CON 100dvh -->
+  <!-- VENTANA DE DETALLE
+       - En móvil ocupa toda la pantalla visible (inset-0), sin depender de 100dvh,
+         así no se corta arriba en navegadores con barras propias.
+       - La X de cerrar está en una cabecera fija (no flotando) y es un SVG propio. -->
   <aside id="detail" class="sheet fixed z-50 bg-white shadow-2xl flex flex-col
-    inset-x-0 bottom-0 h-[100dvh] rounded-t-none translate-y-full
+    inset-0 rounded-t-none translate-y-full
     md:inset-auto md:top-1/2 md:left-1/2 md:w-[860px] md:max-w-[94vw] md:h-auto md:max-h-[90vh] md:rounded-2xl md:-translate-x-1/2 md:-translate-y-1/2 md:scale-95 md:opacity-0 md:pointer-events-none overflow-hidden">
-    
-    <div class="absolute top-3 right-3 z-[60]">
-      <button onclick="closeAll()" class="p-3 bg-white border border-gray-200 rounded-full shadow-lg text-gray-800 hover:text-red-500 hover:bg-gray-50 transition-transform active:scale-90" aria-label="Cerrar">
-        <i data-lucide="x" class="w-6 h-6 md:w-7 md:h-7"></i>
+
+    <div class="shrink-0 flex items-center justify-between px-4 py-2 border-b bg-white">
+      <span class="font-bold text-sm text-gray-500">Detalle del producto</span>
+      <button onclick="closeAll()" class="p-2 bg-gray-100 border border-gray-200 rounded-full text-gray-800 hover:text-red-500 hover:bg-gray-200 transition-transform active:scale-90" aria-label="Cerrar" title="Cerrar">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+        </svg>
       </button>
     </div>
-    
-    <div id="detailBody" class="flex-1 overflow-y-auto w-full"></div>
-    <div id="detailBar" class="p-3 border-t bg-white flex gap-2 pb-[max(12px,env(safe-area-inset-bottom))] w-full"></div>
+
+    <div id="detailBody" class="flex-1 min-h-0 overflow-y-auto w-full"></div>
+    <div id="detailBar" class="shrink-0 p-3 border-t bg-white flex flex-col gap-2 pb-[max(12px,env(safe-area-inset-bottom))] w-full"></div>
   </aside>
 
   <aside id="cartSidebar" class="sheet fixed top-0 right-0 h-full w-full max-w-md bg-gray-50 shadow-2xl z-50 flex flex-col translate-x-full">
@@ -209,8 +215,8 @@ let F = { cat:'Todos', q:'', sort:'rel', offerOnly:false };
 let visible = CONFIG.pageSize;
 let openPanel = null;
 let detailId = null, detailImg = 0;
-let detailType = 'unit'; 
-let detailQty = 1; 
+let detailType = 'unit';
+let detailQty = 1;
 
 const $ = id => document.getElementById(id);
 const money = n => 'C$' + Math.round(Number(n));
@@ -388,7 +394,7 @@ function cardHTML(p) {
     <div class="p-2.5 flex flex-col flex-1">
       <h3 class="clamp2 text-[13px] leading-snug min-h-[2.4em] font-semibold">${esc(p.name)}</h3>
       <p class="text-[11px] text-gray-400 mt-0.5">${esc(p.category_name)}</p>
-      
+
       <div class="mt-auto pt-2">
         <div class="flex items-center justify-between p-1.5 bg-gray-50 border border-gray-100 rounded-lg">
           <div class="flex flex-col">
@@ -400,7 +406,7 @@ function cardHTML(p) {
             <i data-lucide="check" class="w-4 h-4 hidden btn-check-icon check-anim"></i>
           </button>
         </div>
-        
+
         ${wsPriceBox}
       </div>
     </div>
@@ -429,8 +435,8 @@ function toggleCart() { if (openPanel === 'cart') return closeAll(); closeAll();
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
 
 function openDetail(id) {
-  detailId = id; detailImg = 0; 
-  detailType = 'unit'; detailQty = 1; 
+  detailId = id; detailImg = 0;
+  detailType = 'unit'; detailQty = 1;
   closeAll(); openPanel = 'detail'; renderDetail();
   $('detail').classList.remove('translate-y-full', 'md:scale-95', 'md:opacity-0', 'md:pointer-events-none');
   $('detailBody').scrollTop = 0; showOverlay();
@@ -439,13 +445,13 @@ function openDetail(id) {
 function renderDetail() {
   const p = prod(detailId); if (!p) return;
   const d = disc(p), ws = hasWs(p);
-  
+
   const isWhole = detailType === 'wholesale';
   const realUnits = isWhole ? (detailQty * p.wholesale_min) : detailQty;
   const currentPrice = isWhole ? p.wholesale_price : p.price;
   const subTotal = currentPrice * realUnits;
-  const boxPrice = p.wholesale_price * p.wholesale_min; 
-  
+  const boxPrice = p.wholesale_price * p.wholesale_min;
+
   const gallery = (p.images && p.images.length ? p.images : [p.image_url]).filter(Boolean);
   const related = products.filter(x => x.category_name === p.category_name && x.id !== p.id).slice(0, 6);
 
@@ -477,10 +483,12 @@ function renderDetail() {
     </div>
   `;
 
+  // CORRECCIÓN: "md:h-full" (antes "h-full") para que en móvil el contenido
+  // crezca con su altura real y no se encime con "También te puede interesar".
   $('detailBody').innerHTML = `
-    <div class="md:grid md:grid-cols-2 w-full h-full">
-      
-      <div class="md:p-5 pt-12 md:pt-5 px-4 md:px-0 relative flex flex-col items-center bg-white border-b md:border-b-0 border-gray-100">
+    <div class="md:grid md:grid-cols-2 w-full md:h-full">
+
+      <div class="md:p-5 pt-3 md:pt-5 px-4 md:px-0 relative flex flex-col items-center bg-white border-b md:border-b-0 border-gray-100">
         <div class="w-full h-[250px] md:h-full md:aspect-square md:rounded-xl overflow-hidden flex items-center justify-center bg-white border border-gray-100 relative">
             <img src="${esc(gallery[detailImg] || 'https://via.placeholder.com/400')}" class="w-full h-full object-contain p-2" onerror="this.src='https://via.placeholder.com/400'">
         </div>
@@ -491,7 +499,7 @@ function renderDetail() {
       <div class="p-4 md:p-5 md:pl-0 overflow-hidden w-full flex flex-col">
         <p class="text-xs text-gray-500">${esc(p.category_name)}</p>
         <h2 class="text-lg md:text-xl font-bold leading-snug mt-0.5 pr-8">${esc(p.name)}</h2>
-        
+
         ${typeSelector}
         ${priceBlock}
 
@@ -517,37 +525,41 @@ function renderDetail() {
         <div class="mt-4"><h3 class="font-semibold text-sm mb-1">Descripción</h3><p class="text-sm text-gray-600 leading-relaxed whitespace-pre-line">${esc(p.description || 'Sin especificaciones')}</p></div>
       </div>
     </div>
-    
+
     ${related.length ? `<div class="p-4 md:px-5 border-t mt-auto"><h3 class="font-bold text-sm mb-3">También te puede interesar</h3>
       <div class="flex gap-3 overflow-x-auto no-scrollbar">${related.map(r => `
         <div onclick="openDetail(${r.id})" class="min-w-[110px] w-[110px] cursor-pointer">${media(r, 'h-28 rounded-lg')}
           <p class="text-xs mt-1 clamp2">${esc(r.name)}</p><p class="text-sm font-bold text-deal-500">${money(r.price)}</p></div>`).join('')}</div></div>` : ''}`;
-  
+
+  // Barra inferior: acciones + botón "Cerrar" de respaldo
   $('detailBar').innerHTML = `
-    <button onclick="addToCart(${p.id}, ${realUnits}, true, null, '${isWhole ? 'wholesale' : 'unit'}'); closeAll();" class="flex-1 h-12 rounded-xl font-bold text-sm bg-brand-500 hover:bg-brand-600 text-white shadow-md">Agregar al carrito</button>
-    <button onclick="buyNow(${p.id}, ${realUnits}, '${isWhole ? 'wholesale' : 'unit'}')" class="flex-1 h-12 rounded-xl font-bold text-sm bg-deal-500 hover:bg-deal-600 text-white shadow-md">Comprar ahora</button>`;
+    <div class="flex gap-2">
+      <button onclick="addToCart(${p.id}, ${realUnits}, true, null, '${isWhole ? 'wholesale' : 'unit'}'); closeAll();" class="flex-1 h-12 rounded-xl font-bold text-sm bg-brand-500 hover:bg-brand-600 text-white shadow-md">Agregar al carrito</button>
+      <button onclick="buyNow(${p.id}, ${realUnits}, '${isWhole ? 'wholesale' : 'unit'}')" class="flex-1 h-12 rounded-xl font-bold text-sm bg-deal-500 hover:bg-deal-600 text-white shadow-md">Comprar ahora</button>
+    </div>
+    <button onclick="closeAll()" class="w-full h-10 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 font-semibold text-sm">Cerrar</button>`;
   icons();
 }
 
-function changeQtyDetail(c) { 
-  detailQty = detailQty + c; 
-  if (detailQty < 1) detailQty = 1; 
-  renderDetail(); 
+function changeQtyDetail(c) {
+  detailQty = detailQty + c;
+  if (detailQty < 1) detailQty = 1;
+  renderDetail();
 }
 function buyNow(id, units, type) { addToCart(id, units, true, null, type); closeAll(); setTimeout(toggleCart, 60); }
 
 function addToCart(id, qty = 1, silent = false, btn = null, forceType = null) {
   const p = prod(id); if (!p) return;
-  
+
   const isWholesale = forceType === 'wholesale' || (qty >= p.wholesale_min && hasWs(p));
   const type = isWholesale ? 'wholesale' : 'unit';
-  
+
   const ex = cart.find(i => i.id === id && i.type === type);
-  if (ex) ex.qty += qty; 
+  if (ex) ex.qty += qty;
   else cart.push({ id, qty, type });
 
   saveCart();
-  
+
   if (!silent) {
     if (type === 'wholesale') {
       const cajas = qty / p.wholesale_min;
@@ -555,12 +567,12 @@ function addToCart(id, qty = 1, silent = false, btn = null, forceType = null) {
     } else {
       toast(`✓ ${qty} Unidad(es) de ${p.name} agregada(s)`);
     }
-    
+
     if (btn) {
       const originalHtml = btn.innerHTML;
       btn.innerHTML = `<i data-lucide="check" class="w-5 h-5"></i>`;
       btn.classList.add('bg-green-500', 'text-white');
-      
+
       setTimeout(() => {
         btn.innerHTML = originalHtml;
         btn.classList.remove('bg-green-500', 'text-white');
@@ -568,21 +580,21 @@ function addToCart(id, qty = 1, silent = false, btn = null, forceType = null) {
       }, 1500);
     }
   }
-  
+
   document.querySelectorAll('#cartCountH,#cartCountM').forEach(el => { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); });
 }
 
 function changeQty(id, type, c) {
-  const it = cart.find(i => i.id === id && i.type === type); 
+  const it = cart.find(i => i.id === id && i.type === type);
   if (!it) return;
   const p = prod(id);
-  
+
   if (type === 'wholesale') {
-    it.qty += (c * p.wholesale_min); 
+    it.qty += (c * p.wholesale_min);
   } else {
-    it.qty += c; 
+    it.qty += c;
   }
-  
+
   if (it.qty <= 0) cart = cart.filter(i => !(i.id === id && i.type === type));
   saveCart();
 }
@@ -592,15 +604,15 @@ function saveCart() { LS.set('cart_v5', cart); updateBadges(); renderCart(); }
 const lineTotal = i => { const p = prod(i.id); return (i.type === 'wholesale' ? p.wholesale_price : p.price) * i.qty; };
 const cartTotal = () => cart.reduce((a, i) => a + lineTotal(i), 0);
 
-// LOGICA CORREGIDA PARA CONTAR ÍTEMS (LÍNEAS DEL CARRITO) EN VEZ DE UNIDADES
+// Cuenta los ítems (líneas) del carrito en vez de unidades
 function updateBadges() {
-  const n = cart.length; // Cuenta los ítems en el carrito
+  const n = cart.length;
   ['cartCountH', 'cartCountM'].forEach(id => { const e = $(id); e.textContent = n; e.classList.toggle('hidden', !n); e.classList.toggle('flex', !!n); });
 }
 
 function renderCart() {
   if (!products.length) return;
-  const n = cart.length; // Cantidad de líneas diferentes en el carrito
+  const n = cart.length;
   $('cartTitleCount').textContent = n ? `(${n})` : '';
   $('whatsappBtn').disabled = !cart.length;
   $('cartFooter').classList.toggle('hidden', !cart.length);
@@ -611,13 +623,13 @@ function renderCart() {
       <button onclick="closeAll()" class="mt-4 px-6 py-2.5 bg-brand-500 rounded-full font-bold text-sm text-white">Seguir viendo productos</button></div>`;
     icons(); return;
   }
-  
+
   $('cartItems').innerHTML = cart.map(i => {
     const p = prod(i.id);
     const isWhole = i.type === 'wholesale';
     const up = isWhole ? p.wholesale_price : p.price;
-    
-    const priceTag = isWhole 
+
+    const priceTag = isWhole
       ? `<span class="inline-block bg-emerald-100 text-emerald-700 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase mt-0.5">Caja</span>`
       : hasWs(p) ? `<span class="inline-block bg-gray-100 text-gray-500 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase mt-0.5">Unidad</span>` : '';
 
@@ -646,7 +658,7 @@ function renderCart() {
       </div>
     </div>`;
   }).join('');
-  
+
   $('cartTotal').textContent = money(cartTotal());
   icons();
 }
@@ -655,11 +667,11 @@ function sendWhatsApp() {
   if (!cart.length) return;
   const name = $('custName').value.trim();
   let m = "¡Hola! Quisiera hacer el siguiente pedido:\n\n";
-  
+
   cart.forEach(i => {
     const p = prod(i.id);
     const isWhole = i.type === 'wholesale';
-    
+
     if (isWhole) {
       const cajas = i.qty / p.wholesale_min;
       m += `• ${cajas} Caja(s) de ${p.name} (${i.qty} unidades) - Total: ${money(lineTotal(i))}\n`;
@@ -667,7 +679,7 @@ function sendWhatsApp() {
       m += `• ${i.qty} Unidad(es) de ${p.name} - Total: ${money(lineTotal(i))}\n`;
     }
   });
-  
+
   m += `\n*Total del pedido: ${money(cartTotal())}*`;
   if (name) m += `\n\nA nombre de: ${name}`;
   m += `\n\nQuedo a la espera de la confirmación. ¡Gracias!`;
