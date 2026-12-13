@@ -365,7 +365,6 @@ function renderList() {
 
 function cardHTML(p) {
   const d = disc(p);
-  // Botón de unidad y botón de mayoreo visibles en la tarjeta
   const unitBtn = `
     <button onclick="event.stopPropagation(); addToCart(${p.id}, 1, false, this, 'unit')" class="flex-1 h-9 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold flex items-center justify-center transition-colors">
       ${money(p.price)} <span class="font-normal ml-1 hidden sm:inline">c/u</span>
@@ -388,7 +387,6 @@ function cardHTML(p) {
       <h3 class="clamp2 text-[13px] leading-snug min-h-[2.4em] font-semibold">${esc(p.name)}</h3>
       <p class="text-[11px] text-gray-400 mt-0.5">${esc(p.category_name)}</p>
       
-      <!-- Botones de acción rápida -->
       <div class="flex gap-1 mt-auto pt-2">
         ${unitBtn}
         ${wsBtn}
@@ -526,12 +524,10 @@ function changeQtyDetail(c) {
 }
 function buyNow(id, units, type) { addToCart(id, units, true, null, type); closeAll(); setTimeout(toggleCart, 60); }
 
-// Función addToCart optimizada para recibir el tipo (unidad o caja)
+// Función addToCart optimizada
 function addToCart(id, qty = 1, silent = false, btn = null, forceType = null) {
   const p = prod(id); if (!p) return;
   
-  // Determinar si es por mayor o por unidad
-  // Si forceType es 'wholesale', forzamos el tipo. Si no, comprobamos si qty >= minimo.
   const isWholesale = forceType === 'wholesale' || (qty >= p.wholesale_min && hasWs(p));
   const type = isWholesale ? 'wholesale' : 'unit';
   
@@ -571,17 +567,14 @@ function changeQty(id, type, c) {
   const p = prod(id);
   
   if (type === 'wholesale') {
-    // Sumar/restar de 1 en 1 caja (ej. 100 unidades de golpe)
     it.qty += (c * p.wholesale_min); 
   } else {
-    // Sumar/restar de 1 en 1 unidad
     it.qty += c; 
   }
   
   if (it.qty <= 0) cart = cart.filter(i => !(i.id === id && i.type === type));
   saveCart();
 }
-
 function removeItem(id, type) { cart = cart.filter(i => !(i.id === id && i.type === type)); saveCart(); }
 function clearCart() { cart = []; saveCart(); }
 function saveCart() { LS.set('cart_v5', cart); updateBadges(); renderCart(); }
