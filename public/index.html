@@ -205,12 +205,16 @@ const CONFIG = {
 
 const CAT_ICONS = { 'Dulces':'🍬', 'Chocolates':'🍫', 'Galletas':'🍪' };
 
+// El carrito vive solo en la sesión de esta pestaña (sessionStorage):
+// no se comparte con otros clientes ni queda guardado al cerrar el navegador.
 const LS = {
-  get(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e){ return d; } },
-  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+  get(k, d){ try { return JSON.parse(sessionStorage.getItem(k)) ?? d; } catch(e){ return d; } },
+  set(k, v){ try { sessionStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
 };
+// Borra los carritos viejos que quedaron guardados de forma permanente
+try { localStorage.removeItem('cart_v5'); } catch(e){}
 let products = [];
-let cart = LS.get('cart_v5', []);
+let cart = LS.get('cart_v6', []);
 let F = { cat:'Todos', q:'', sort:'rel', offerOnly:false };
 let visible = CONFIG.pageSize;
 let openPanel = null;
@@ -284,6 +288,9 @@ async function loadProducts() {
   }
 
   products = data;
+  // Quita del carrito productos que ya no existan
+  cart = cart.filter(i => prod(i.id));
+  LS.set('cart_v6', cart);
   renderAll();
 }
 
@@ -600,7 +607,7 @@ function changeQty(id, type, c) {
 }
 function removeItem(id, type) { cart = cart.filter(i => !(i.id === id && i.type === type)); saveCart(); }
 function clearCart() { cart = []; saveCart(); }
-function saveCart() { LS.set('cart_v5', cart); updateBadges(); renderCart(); }
+function saveCart() { LS.set('cart_v6', cart); updateBadges(); renderCart(); }
 const lineTotal = i => { const p = prod(i.id); return (i.type === 'wholesale' ? p.wholesale_price : p.price) * i.qty; };
 const cartTotal = () => cart.reduce((a, i) => a + lineTotal(i), 0);
 
@@ -684,6 +691,12 @@ function sendWhatsApp() {
   if (name) m += `\n\nA nombre de: ${name}`;
   m += `\n\nQuedo a la espera de la confirmación. ¡Gracias!`;
   window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(m)}`, '_blank');
+
+  // Pedido enviado: se limpia el carrito y el nombre
+  clearCart();
+  $('custName').value = '';
+  closeAll();
+  toast('✓ Pedido enviado, carrito vaciado');
 }
 
 history.pushState({ panel: null }, '');
